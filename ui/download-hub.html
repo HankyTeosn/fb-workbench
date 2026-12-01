@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+<link rel="stylesheet" href="download-hub.css">
+</head>
+<body data-workspace-module="hub">
+
+<div class="hub-shell">
+  <nav class="hub-tabs" id="hubTabs" role="tablist" aria-label="下载">
+    <button type="button" role="tab" data-hub="m03" aria-selected="true" class="active" title="广告资料库里的素材">素材</button>
+    <button type="button" role="tab" data-hub="m04" aria-selected="false" tabindex="-1" title="任意网页上的视频">视频</button>
+    <button type="button" role="tab" data-hub="center" aria-selected="false" tabindex="-1" title="后台任务与历史">下载</button>
+  </nav>
+  <main class="hub-frame-host">
+    <iframe id="hubFrame" title="素材下载"></iframe>
+  </main>
+</div>
+
+<script src="frame-host.js"></script>
+<script src="download-hub.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+body { width: 400px; max-width: 100vw; overflow-x: hidden; }
+.bd { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+
+.seg { display: flex; gap: 4px; padding: 8px 12px 0; }
+.seg-i {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.seg-i.on { color: var(--brand); background: var(--brand-weak); border-color: var(--brand-line); }
+
+.card {
+  padding: 10px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--sh-1);
+}
+
+.list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+.list-hd { display: flex; align-items: center; gap: 8px; padding: 2px 2px 0; }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); cursor: pointer; }
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.item:hover { border-color: var(--brand-line); }
+.item .meta { min-width: 0; flex: 1; }
+.item .t { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .s { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.item .s .bad { color: var(--err); }
+.item.gone { opacity: .55; }
+.item.gone .t { text-decoration: line-through; }
+
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 24px 12px; text-align: center; color: var(--muted);
+  background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r);
+}
+.empty b { font-size: 12.5px; color: var(--text-2); }
+.empty p { font-size: 11px; line-height: 1.6; }
+
+.bar-wrap { padding: 0 2px; }
+.bar { height: 4px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .2s; }
+
+.danger-row { display: flex; align-items: center; gap: 8px; }
+.btn-danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn-danger:hover { filter: brightness(1.06); }
+
+.confirm {
+  padding: 10px 11px;
+  background: var(--err-weak, #fdecec);
+  border: 1px solid var(--err);
+  border-radius: var(--r);
+}
+.confirm-t { font-size: 12px; color: var(--text); margin-bottom: 8px; }
+
+.switch-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.field-label { display: block; font-size: 11.5px; color: var(--text-2); margin-bottom: 5px; }
+
+.btn { white-space: nowrap; line-height: 1.45; }
+.list-hd .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.grid-3 .select { min-width: 0; }
+
+.body { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.grid-3 .select { min-width: 0; }
+
+
+/* 户 ↔ 卡 配对：左右两列，按顺序铺开，限高滚动 */
+.pairs { display: flex; flex-direction: column; gap: 4px; max-height: 176px; overflow-y: auto; padding-right: 2px; }
+.pair-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  font-size: 11.5px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.pair-row .no { color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+.pair-row .acc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pair-row .acc b { font-weight: 600; color: var(--text-1); }
+.pair-row .acc i { font-style: normal; color: var(--text-3); font-size: 10.5px; margin-left: 4px; }
+.pair-row .tail { font-variant-numeric: tabular-nums; color: var(--text-2); letter-spacing: .3px; }
+.pair-row.miss { border-color: var(--danger-line, #f0c7c7); background: var(--danger-weak, #fdf2f2); }
+.pair-row.miss .tail { color: var(--danger, #c0392b); }
+.pair-row.done { opacity: .62; }
+.pair-row.done .acc b { text-decoration: line-through; }
+.pair-row .st { font-size: 10px; color: var(--text-3); margin-left: 5px; }

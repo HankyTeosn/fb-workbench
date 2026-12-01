@@ -1,0 +1,261 @@
+/* 关于页。宽度自适应：既要在 400px 弹窗里排得下，也要在拖宽的侧边栏里不散架。
+   共用 tokens.css 的变量与组件类，这里只补这一页特有的结构。 */
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.about {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-bottom: 28px;
+}
+
+/* ---------------- 头部 ---------------- */
+
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 16px 16px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.about-head img {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 9px;
+  box-shadow: var(--sh-1);
+}
+
+/* 标题列自己成一块，不与图标抢中线 */
+.about-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.about-title h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+}
+
+.about-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.about-sub .dot {
+  width: 3px;
+  height: 3px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--empty-ico);
+}
+
+/* ---------------- 分区 ---------------- */
+
+.sect {
+  padding: 15px 16px 0;
+}
+
+.sect > h2 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* 开场那句：比正文重一点，当成标语而不是段落 */
+.lede {
+  margin: 14px 16px 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-2);
+}
+
+.lede b {
+  color: var(--text);
+  font-weight: 620;
+}
+
+/* ---------------- 模块清单 ---------------- */
+
+.mods {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--line);
+}
+
+.mod {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  background: var(--surface);
+}
+
+/* 模块号用等宽字体并对齐，扫一眼就能对上弹窗里的标签顺序 */
+.mod-no {
+  flex: none;
+  width: 26px;
+  padding-top: 1px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--brand);
+  letter-spacing: -.02em;
+}
+
+.mod-txt {
+  min-width: 0;
+}
+
+.mod-txt b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 620;
+  line-height: 1.45;
+}
+
+.mod-txt span {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- 隐私条目 ---------------- */
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.fact svg {
+  flex: none;
+  margin-top: 2.5px;
+  color: var(--ok);
+}
+
+.fact b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------------- 署名卡 ---------------- */
+
+.credit {
+  padding: 13px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.credit-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.credit-name b {
+  font-size: 14px;
+  font-weight: 680;
+  letter-spacing: -.01em;
+}
+
+.credit-line {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* 仓库按钮单独占一行，点击区够大 */
+.credit-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-family: var(--mono);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s var(--ease), background .15s var(--ease), color .15s var(--ease);
+}
+
+.credit-link:hover {
+  border-color: var(--brand-line);
+  background: var(--brand-weak);
+  color: var(--brand-dark);
+}
+
+.credit-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credit-link svg {
+  flex: none;
+}
+
+/* ---------------- 页脚 ---------------- */
+
+.about-foot {
+  margin-top: 18px;
+  padding: 12px 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.about-foot .foot-brand {
+  color: var(--text-2);
+  font-weight: 600;
+}

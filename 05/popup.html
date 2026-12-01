@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>标签管家</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="tabs">
+
+<header class="hd">
+  <span class="logo">
+    <svg viewBox="0 0 24 24" width="17" height="17"><rect x="3" y="7" width="12" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9" y="11" width="12" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+  </span>
+  <div class="grow">
+    <h1>标签管家</h1>
+    <span class="ver">v2.7.52 · 内存回收</span>
+    <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+  </div>
+  <label class="switch" title="总开关">
+    <input type="checkbox" id="enabled" checked>
+    <span class="track"></span>
+  </label>
+</header>
+
+<main class="bd">
+  <div class="stats">
+    <div class="stat"><span class="k">存活</span><span class="v" id="sAlive">—</span></div>
+    <div class="stat"><span class="k">已休眠</span><span class="v" id="sSleep">—</span></div>
+    <div class="stat"><span class="k">累计回收</span><span class="v" id="sRecl">—</span></div>
+    <div class="stat"><span class="k">估算释放</span><span class="v" id="sMem">—</span></div>
+  </div>
+
+  <button class="btn btn-primary btn-lg btn-block" id="sweepBtn">
+    <svg viewBox="0 0 16 16" width="15" height="15"><path d="M3 8a5 5 0 0 1 8.5-3.5M13 8a5 5 0 0 1-8.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M11.5 2v3h-3M4.5 14v-3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    立即回收非活动标签
+  </button>
+
+  <div class="row gap-6">
+    <button class="btn btn-sm grow" id="protectBtn">保护当前标签</button>
+    <button class="btn btn-sm grow" id="freezeBtn" title="把当前标签的内存放掉，点开时重新加载">挂起当前标签</button>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">01</span>
+      <h3 class="grow">工作集</h3>
+      <span class="pill pill-line" id="wsCount">0</span>
+      <button class="btn btn-sm btn-ghost" id="wsSave">存为工作集</button>
+    </div>
+    <div class="card-bd">
+      <div id="wsList" class="ws-list"></div>
+      <div id="wsEmpty" class="empty-mini">把当前窗口的标签存成一组，之后一键恢复。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <button class="adv-toggle" id="setToggle">
+      <span class="card-no">02</span>
+      <span class="grow">设置</span>
+      <span class="pill pill-line" id="setPill">30 分钟 · 保留 3</span>
+      <svg class="chev" viewBox="0 0 16 16" width="13" height="13"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="adv-body hidden" id="setBody">
+      <div class="field">
+        <label class="field-label">闲置超过</label>
+        <select class="select" id="idle">
+          <option value="5">5 分钟</option>
+          <option value="15">15 分钟</option>
+          <option value="30">30 分钟（默认）</option>
+          <option value="60">1 小时</option>
+          <option value="180">3 小时</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">保留最近</label>
+        <select class="select" id="keep">
+          <option value="0">0（切走即回收）</option>
+          <option value="1">1 个</option>
+          <option value="2">2 个</option>
+          <option value="3">3 个（默认）</option>
+          <option value="5">5 个</option>
+          <option value="8">8 个</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">后台清扫间隔</label>
+        <select class="select" id="interval">
+          <option value="2">2 分钟</option>
+          <option value="5">5 分钟（默认）</option>
+          <option value="10">10 分钟</option>
+          <option value="20">20 分钟</option>
+        </select>
+      </div>
+      <label class="switch-row">
+        <div class="grow"><b>播放音频的不回收</b><p class="hint">音乐、会议、视频通话页面</p></div>
+        <span class="switch"><input type="checkbox" id="skipAudio" checked><span class="track"></span></span>
+      </label>
+      <label class="switch-row">
+        <div class="grow"><b>切页时也清扫</b><p class="hint">窗口内标签 ≥ 15 个时生效</p></div>
+        <span class="switch"><input type="checkbox" id="sweepOnSwitch" checked><span class="track"></span></span>
+      </label>
+      <div class="field">
+        <label class="field-label">白名单（每行一个域名，子域名自动包含）</label>
+        <textarea class="input" id="whitelist" rows="3" placeholder="mail.google.com&#10;notion.so"></textarea>
+      </div>
+      <div class="divider"></div>
+      <label class="switch-row">
+        <div class="grow">
+          <b>挂起模式</b>
+          <p class="hint">挂起 = 用 Chrome 自带的标签挂起（<code>tabs.discard</code>），把内存真正放掉。不需要任何额外权限；代价是点回来会重新加载。</p>
+        </div>
+        <span class="switch"><input type="checkbox" id="freezeEnabled"><span class="track"></span></span>
+      </label>
+      <p class="hint" id="freezeHint"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><span class="card-no">03</span><h3 class="grow">最近回收</h3></div>
+    <div class="card-bd">
+      <div id="recentList" class="recent"></div>
+      <div id="recentEmpty" class="empty-mini">还没有回收记录。</div>
+    </div>
+  </section>
+
+  <p class="hint ta-c pad-x-8">回收 = 释放渲染进程内存；标签仍在标签栏，点一下即恢复（会重新加载）。「挂起」是手动版，规则一样。</p>
+</main>
+
+<script src="../shared/js/module-05.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

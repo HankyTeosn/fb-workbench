@@ -1,0 +1,56 @@
+[
+  {
+    "file": "manifest.json",
+    "status": "modified",
+    "before": "8E75EC596B72EB12433FAC33DB182CEDAD0BFB377FA70A201B80BB6A3E0249A6",
+    "after": "3D19456304B9848D1BC7B385DD1D87D253924BB742870BD091EAFB9C2BF82B10"
+  },
+  {
+    "file": "03/_selftest.html",
+    "status": "added",
+    "before": null,
+    "after": "851C4D46EE0D9C95D3E9C5B0C68ECDEBBA0EEB7CE881C3CA210F72227D3A65BE"
+  },
+  {
+    "file": "03/_selftest.js",
+    "status": "added",
+    "before": null,
+    "after": "2BCA9DAA26698667EA53697953B9E60DC148D99EF24811002919AE68F88C089A"
+  },
+  {
+    "file": "03/ad-bridge.js",
+    "status": "added",
+    "before": null,
+    "after": "221176DBDCFCD75C2665EDEC5B03794959E193D955E45D8A1F5F088C7829A806"
+  },
+  {
+    "file": "03/ad-parse.js",
+    "status": "added",
+    "before": null,
+    "after": "BE80587322E8B0C566BA62445E317610CD5EE6ACE95F77DF27805F003F612F4B"
+  },
+  {
+    "file": "03/content.css",
+    "status": "modified",
+    "before": "4EA10208C82E079BE52C510FF16667624B99CCA087D0ADF1EBF55348E39D4200",
+    "after": "E501DFD6443CE06C5929001E9CC7FAFFCE17887E2E30FA7E694CAFEE88411883"
+  },
+  {
+    "file": "03/content.js",
+    "status": "modified",
+    "before": "15704BA82CD5502AF0ADFA5B553C959FE537310A9AE8F312C7F8A87EE4E0FB2E",
+    "after": "466163B05C6129F1CC047144290C45A38B65C9D6A8A64C098DABF3FA4B81C5CA"
+  },
+  {
+    "file": "03/popup.html",
+    "status": "modified",
+    "before": "53710D7B11AB9818B0FC1AE44EA94BC7D5DD6D1837177E4635E7E92F30B1DE14",
+    "after": "3096D4CB9E2906CAB9ECFB0CFA0DA86831AABDDDB2291FC342AD427BE4DD4FFF"
+  },
+  {
+    "file": "03/popup.js",
+    "status": "modified",
+    "before": "B471DE5C54741664C9A7C8DFDD3B789362186D339F5ACA301673C49CA3014628",
+    "after": "F0DBEAC22F3273D1ADE42D1F4E232EEAAE267A1465B69BB56D85B1878F5A0943"
+  }
+]

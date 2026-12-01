@@ -1,0 +1,193 @@
+{
+  "api": [
+    "CATALOG_COLS:object",
+    "COPY_SOURCE_DEFAULT:string",
+    "COPY_SOURCE_LEGACY:object",
+    "GENERIC_COPY:object",
+    "KNOWN_DEFAULT:object",
+    "LANG_POOL:object",
+    "LANG_POOL_TEXT:string",
+    "LANG_SUGGEST:object",
+    "LANG_SUPPORTED:object",
+    "LANG_UNSUPPORTED:object",
+    "LANG_ZH:object",
+    "OBJECT_REFS:object",
+    "OPTIONAL_CLEAN:object",
+    "PATH_KEY_COLUMN:string",
+    "REQUIRED_CLEAN:object",
+    "SHARED_REFS:object",
+    "analyze:function",
+    "applyAdvanced:function",
+    "applyCopy:function",
+    "batchRows:function",
+    "buildCleanMap:function",
+    "buildCopyFromPool:function",
+    "buildOfflineCopy:function",
+    "buildXlsx:function",
+    "buildZip:function",
+    "classifyColumns:function",
+    "cleanCandidates:function",
+    "cleanColumns:function",
+    "cleanRow:function",
+    "collectLinks:function",
+    "copyLangs:function",
+    "countDuplicateAdNames:function",
+    "countMediaRefs:function",
+    "decodeText:function",
+    "dedupeRows:function",
+    "detectBlocky:function",
+    "detectCatalog:function",
+    "detectDelimiter:function",
+    "ensurePathKey:function",
+    "ensureUniqueAdNames:function",
+    "extractCopyCandidates:function",
+    "findLanguageColumns:function",
+    "findMediaColumns:function",
+    "isLangSupported:function",
+    "isLegacyCopySource:function",
+    "langCanonical:function",
+    "langLabel:function",
+    "languagesInRows:function",
+    "mediaColumns:function",
+    "mergeFiles:function",
+    "mergeMediaPools:function",
+    "normalizeProductSet:function",
+    "offlineCopyFor:function",
+    "parseAuto:function",
+    "parseCSV:function",
+    "parseLangPool:function",
+    "parseLangPoolResult:function",
+    "parseLenient:function",
+    "parseMediaPool:function",
+    "parseXlsx:function",
+    "pinnedLanguageSlots:function",
+    "preservePinnedLanguage:function",
+    "randomizeLanguages:function",
+    "randomizeMedia:function",
+    "repairBlocky:function",
+    "replaceLinks:function",
+    "replaceMediaIds:function",
+    "safeFileName:function",
+    "scriptOfLang:function",
+    "serialize:function",
+    "serializePlain:function",
+    "slotBundleColumns:function",
+    "slotBundleIndexes:function",
+    "slotCopyColumns:function",
+    "slotMediaColumns:function",
+    "textScript:function",
+    "unsupportedLangCells:function",
+    "validate:function",
+    "validateForImport:function",
+    "zipRead:function"
+  ],
+  "touch": [
+    "analyze=ok",
+    "applyAdvanced=ok",
+    "batchRows=ok",
+    "buildCleanMap=ok",
+    "buildXlsx=ok",
+    "buildZip=ok",
+    "classifyColumns=ok",
+    "cleanColumns=ok",
+    "cleanRow=ok",
+    "countDuplicateAdNames=ok",
+    "countMediaRefs=ok",
+    "decodeText=ok",
+    "dedupeRows=ok",
+    "detectBlocky=ok",
+    "detectDelimiter=ok",
+    "ensureUniqueAdNames=ok",
+    "findMediaColumns=ok",
+    "mergeFiles=ok",
+    "normalizeProductSet=ok",
+    "parseAuto=ok",
+    "parseCSV=ok",
+    "parseLenient=ok",
+    "repairBlocky=ok",
+    "replaceLinks=ok",
+    "safeFileName=ok",
+    "serialize=ok",
+    "serializePlain=ok",
+    "validate=ok",
+    "validateForImport=ok",
+    "zipRead=ok"
+  ],
+  "xlsxParse": "ok:31x121",
+  "encoding": "utf-8",
+  "delimiter": ",",
+  "parse": {
+    "headers": 31,
+    "rows": 127,
+    "blocky": false
+  },
+  "tree": {
+    "rowCount": 127,
+    "campaigns": 121,
+    "colIdx": 8,
+    "keys": [
+      "campaigns",
+      "colIdx",
+      "rowCount"
+    ]
+  },
+  "classify": {
+    "required": 3,
+    "def": 8,
+    "opt": 2
+  },
+  "dedupe": {
+    "rows": 121,
+    "removed": 6
+  },
+  "unique": {
+    "rows": 121,
+    "renamed": 0
+  },
+  "advanced": {
+    "rows": 121
+  },
+  "links": {
+    "replaced": 0,
+    "changed": 0
+  },
+  "productSet": {
+    "changed": 0
+  },
+  "cleaned": {
+    "rows": 121,
+    "cols": 31
+  },
+  "issues": [
+    "error||121",
+    "warn||"
+  ],
+  "dupNames": {
+    "groups": 0,
+    "ads": 0
+  },
+  "batches": [
+    "batch1:50",
+    "batch2:50",
+    "batch3:21"
+  ],
+  "batchTotal": 121,
+  "merged": {
+    "rows": 124,
+    "files": 2,
+    "skipped": 0
+  },
+  "media": {
+    "rowCount": 121,
+    "columns": 3,
+    "found": 3
+  },
+  "md5": {
+    "csvIn": "ad19e91e79f10ccc968faa468183be99",
+    "xlsx": "feed803b23b490b8f728b7dac451ba54",
+    "xlsxBatched": "1b23699b3282ff514b416e5fc5e425fc",
+    "zip": "98c00bf1762aa0746da15a5e9371c0d2",
+    "plain": "23b7ce18f6a413a72bf790462c143aee",
+    "zipEntries": "batch1_clean.xlsx:930067eb3499e8d5a91eaaee51d35520,batch2_clean.xlsx:6d8bf8627ed7f2490fe9c4d2df9fbc8c,batch3_clean.xlsx:27c0c4805151cb12f82a7afaf42841fb"
+  }
+}

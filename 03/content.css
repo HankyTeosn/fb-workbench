@@ -1,0 +1,348 @@
+/* ==========================================================================
+   FB 资料库素材下载器 v2 · 注入样式
+   ---------------------------------------------------------------------------
+   注入到 facebook.com 页面，两条铁律：
+     1. 绝不写 :root —— 会污染 FB 页面的全局变量
+     2. 所有变量用 --fbadl- 前缀，声明在自有类名的宿主上（:where 零特异性）
+   类名统一 fbadl- 前缀，与页面样式隔离。
+   ========================================================================== */
+
+:where(.fbadl-card, .fbadl-pick, .fbadl-btn, .fbadl-panel, .fbadl-batch,
+       .fbadl-fab, .fbadl-drawer, .fbadl-toast) {
+  --fbadl-brand: #1B6EF3;
+  --fbadl-brand-hover: #1459CC;
+  --fbadl-brand-weak: #F2F7FF;
+  --fbadl-surface: #FFFFFF;
+  --fbadl-surface-2: #FBFCFD;
+  --fbadl-surface-3: #F1F3F6;
+  --fbadl-line: #EEF0F4;
+  --fbadl-line-strong: #D5D9E0;
+  --fbadl-text: #14161A;
+  --fbadl-muted: #8A919E;
+  --fbadl-ok: #16A34A;
+  --fbadl-ok-weak: #F7FCF9;
+  --fbadl-ok-line: #DDF1E4;
+  --fbadl-err: #DC2626;
+  --fbadl-err-ink: #B42318;
+  --fbadl-err-weak: #FEF7F7;
+  --fbadl-err-line: #F6DEDC;
+  --fbadl-on-brand: #FFFFFF;
+  --fbadl-scrim: rgba(17, 20, 26, .62);
+  --fbadl-tick-bg: rgba(255, 255, 255, .92);
+  --fbadl-tick-line: rgba(0, 0, 0, .18);
+  --fbadl-ink-bg: rgba(20, 23, 30, .94);
+  --fbadl-ink-text: #E8ECF3;
+  --fbadl-ink-accent: #7EB2FF;
+  --fbadl-ink-btn: rgba(255, 255, 255, .12);
+  --fbadl-ink-btn-hover: rgba(255, 255, 255, .20);
+  --fbadl-sh-panel: 0 16px 44px rgba(16, 24, 40, .22), 0 2px 8px rgba(16, 24, 40, .10);
+  --fbadl-sh-drawer: 0 20px 56px rgba(16, 24, 40, .24);
+  --fbadl-sh-fab: 0 6px 20px rgba(16, 24, 40, .18);
+  --fbadl-sh-fab-hover: 0 10px 26px rgba(16, 24, 40, .22);
+  --fbadl-sh-batch: 0 12px 32px rgba(0, 0, 0, .28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(.fbadl-card, .fbadl-pick, .fbadl-btn, .fbadl-panel, .fbadl-batch,
+         .fbadl-fab, .fbadl-drawer, .fbadl-toast) {
+    --fbadl-brand: #4D8DFF;
+    --fbadl-brand-hover: #6BA0FF;
+    --fbadl-brand-weak: #1B2740;
+    --fbadl-surface: #16191F;
+    --fbadl-surface-2: #1A1E25;
+    --fbadl-surface-3: #21262E;
+    --fbadl-line: #2A2F38;
+    --fbadl-line-strong: #363C47;
+    --fbadl-text: #E7EAF0;
+    --fbadl-muted: #8A93A2;
+    --fbadl-ok: #3FBF6E;
+    --fbadl-ok-weak: #12281B;
+    --fbadl-ok-line: #234A32;
+    --fbadl-err: #F2685E;
+    --fbadl-err-ink: #FFB3AC;
+    --fbadl-err-weak: #2C1717;
+    --fbadl-err-line: #4A2624;
+    --fbadl-scrim: rgba(0, 0, 0, .70);
+    --fbadl-tick-bg: rgba(28, 31, 37, .92);
+    --fbadl-tick-line: rgba(255, 255, 255, .22);
+    --fbadl-ink-bg: rgba(36, 41, 52, .96);
+    --fbadl-sh-panel: 0 16px 44px rgba(0, 0, 0, .60), 0 2px 8px rgba(0, 0, 0, .40);
+    --fbadl-sh-drawer: 0 20px 56px rgba(0, 0, 0, .65);
+    --fbadl-sh-fab: 0 6px 20px rgba(0, 0, 0, .55);
+    --fbadl-sh-fab-hover: 0 10px 26px rgba(0, 0, 0, .65);
+  }
+}
+
+.fbadl-card { position: relative !important; }
+.fbadl-card.fbadl-selected { outline: 2px solid var(--fbadl-brand); outline-offset: -2px; border-radius: 8px; }
+
+/* 勾选框 */
+.fbadl-pick {
+  position: absolute;
+  top: 8px; left: 8px;
+  width: 22px; height: 22px;
+  z-index: 20;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.fbadl-card:hover .fbadl-pick,
+.fbadl-card.fbadl-selected .fbadl-pick { opacity: 1; }
+.fbadl-pick input { position: absolute; opacity: 0; width: 0; height: 0; }
+.fbadl-tick {
+  display: block;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: var(--fbadl-tick-bg);
+  border: 1.5px solid var(--fbadl-tick-line);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  transition: background .15s, border-color .15s;
+}
+.fbadl-pick input:checked + .fbadl-tick {
+  background: var(--fbadl-brand);
+  border-color: var(--fbadl-brand);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-size: 16px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 单条下载按钮 */
+.fbadl-btn {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fbadl-scrim);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity .15s, background .15s, transform .12s;
+  backdrop-filter: blur(6px);
+}
+.fbadl-card:hover .fbadl-btn,
+.fbadl-card.fbadl-selected .fbadl-btn { opacity: 1; }
+.fbadl-btn:hover { background: var(--fbadl-brand); transform: scale(1.06); }
+
+/* 清晰度面板 */
+.fbadl-panel {
+  position: fixed;
+  z-index: 2147483000;
+  width: 268px;
+  background: var(--fbadl-surface);
+  border-radius: 12px;
+  box-shadow: var(--fbadl-sh-panel);
+  overflow: hidden;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  animation: fbadl-pop .14s ease-out;
+}
+@keyframes fbadl-pop { from { opacity: 0; transform: translateY(-4px) scale(.99); } }
+.fbadl-p-head { padding: 11px 13px 8px; border-bottom: 1px solid var(--fbadl-line); }
+.fbadl-p-head b { display: block; font-size: 12.5px; color: var(--fbadl-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fbadl-p-head span { font-size: 11px; color: var(--fbadl-muted); }
+.fbadl-p-list { max-height: 240px; overflow-y: auto; padding: 5px; }
+.fbadl-p-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.fbadl-p-row:hover { background: var(--fbadl-brand-weak); }
+.fbadl-p-row .q { font-size: 12.5px; color: var(--fbadl-text); font-weight: 500; }
+.fbadl-p-row .d { margin-left: auto; font-size: 11px; color: var(--fbadl-muted); }
+.fbadl-p-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--fbadl-line);
+  background: var(--fbadl-surface-2);
+  font-size: 11px;
+  color: var(--fbadl-muted);
+}
+.fbadl-p-foot button {
+  margin-left: auto;
+  border: 1px solid var(--fbadl-line-strong);
+  background: var(--fbadl-surface);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--fbadl-text);
+}
+.fbadl-p-foot button:hover { border-color: var(--fbadl-brand); color: var(--fbadl-brand); }
+.fbadl-p-empty { padding: 14px; font-size: 12px; color: var(--fbadl-muted); line-height: 1.6; }
+
+/* 批量条 */
+.fbadl-batch {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px 7px 14px;
+  background: var(--fbadl-ink-bg);
+  border-radius: 999px;
+  box-shadow: var(--fbadl-sh-batch);
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  animation: fbadl-up .18s ease-out;
+}
+@keyframes fbadl-up { from { opacity: 0; transform: translate(-50%, 8px); } }
+.fbadl-batch .cnt { color: #fff; font-size: 12px; margin-right: 4px; }
+.fbadl-batch .cnt b { color: var(--fbadl-ink-accent); }
+.fbadl-batch button {
+  border: 0;
+  background: var(--fbadl-ink-btn);
+  color: var(--fbadl-ink-text);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.fbadl-batch button:hover { background: var(--fbadl-ink-btn-hover); }
+.fbadl-batch button.primary { background: var(--fbadl-brand); color: var(--fbadl-on-brand); }
+.fbadl-batch button.primary:hover { background: var(--fbadl-brand-hover); }
+
+/* 悬浮按钮 */
+.fbadl-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--fbadl-surface);
+  color: var(--fbadl-brand);
+  box-shadow: var(--fbadl-sh-fab);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2147483000;
+  transition: transform .15s, box-shadow .15s;
+}
+.fbadl-fab:hover { transform: translateY(-1px); box-shadow: var(--fbadl-sh-fab-hover); }
+.fbadl-fab.busy { color: var(--fbadl-on-brand); background: var(--fbadl-brand); }
+.fbadl-fab .badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 17px; height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--fbadl-err);
+  color: #fff;
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* 队列抽屉 */
+.fbadl-drawer {
+  position: fixed;
+  right: 18px;
+  bottom: 70px;
+  width: 348px;
+  max-height: 62vh;
+  background: var(--fbadl-surface);
+  border-radius: 14px;
+  box-shadow: var(--fbadl-sh-drawer);
+  z-index: 2147483000;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+.fbadl-drawer.open { display: flex; animation: fbadl-up2 .16s ease-out; }
+@keyframes fbadl-up2 { from { opacity: 0; transform: translateY(8px); } }
+.fbadl-d-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--fbadl-line);
+}
+.fbadl-d-head b { font-size: 13px; color: var(--fbadl-text); }
+.fbadl-d-head .sub { font-size: 11px; color: var(--fbadl-muted); }
+.fbadl-d-head .x {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--fbadl-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+.fbadl-d-head .x:hover { background: var(--fbadl-surface-3); color: var(--fbadl-text); }
+.fbadl-d-list { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+.fbadl-d-empty { padding: 22px 14px; text-align: center; font-size: 12px; color: var(--fbadl-muted); line-height: 1.7; }
+.fbadl-q { border: 1px solid var(--fbadl-line); border-radius: 9px; padding: 8px 9px; }
+.fbadl-q.done { background: var(--fbadl-ok-weak); border-color: var(--fbadl-ok-line); }
+.fbadl-q.failed { background: var(--fbadl-err-weak); border-color: var(--fbadl-err-line); }
+.fbadl-q .q-top { display: flex; align-items: center; gap: 6px; }
+.fbadl-q .q-name { font-size: 11.5px; color: var(--fbadl-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fbadl-q .q-x { margin-left: auto; border: 0; background: transparent; color: var(--fbadl-muted); cursor: pointer; font-size: 15px; line-height: 1; }
+.fbadl-q .q-bar { height: 3px; background: var(--fbadl-surface-3); border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
+.fbadl-q .q-bar i { display: block; height: 100%; background: var(--fbadl-brand); border-radius: 3px; transition: width .4s; }
+.fbadl-q.done .q-bar i { background: var(--fbadl-ok); }
+.fbadl-q.failed .q-bar i { background: var(--fbadl-err); }
+.fbadl-q .q-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--fbadl-muted); }
+.fbadl-q.failed .q-meta span:first-child { color: var(--fbadl-err-ink); }
+.fbadl-d-foot {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--fbadl-line);
+  background: var(--fbadl-surface-2);
+}
+.fbadl-d-foot button {
+  flex: 1;
+  border: 1px solid var(--fbadl-line-strong);
+  background: var(--fbadl-surface);
+  border-radius: 7px;
+  font-size: 11.5px;
+  padding: 5px 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--fbadl-text);
+}
+.fbadl-d-foot button:hover { border-color: var(--fbadl-brand); color: var(--fbadl-brand); }
+
+/* 轻提示 */
+.fbadl-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translate(-50%, 10px);
+  background: var(--fbadl-ink-bg);
+  color: #fff;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  z-index: 2147483000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+.fbadl-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.fbadl-collected { display: block; padding: 4px 8px; color: #166534; background: #dcfce7; font: 12px/1.5 system-ui; }

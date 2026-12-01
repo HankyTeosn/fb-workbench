@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>账单与支付 · 夹具</title>
+<style>
+  body { font: 14px/1.5 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; padding: 24px; background: #f0f2f5; color: #1c1e21; }
+  h1 { font-size: 18px; margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #e4e6eb; font-size: 13px; }
+  th { background: #f7f8fa; font-weight: 600; color: #65676b; }
+  .tag { color: #1a7f37; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #1a7f37; margin-right: 6px; }
+  .btn { border: 1px solid #ccd0d5; background: #fff; border-radius: 6px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  .btn.primary { background: #1877f2; border-color: #1877f2; color: #fff; }
+  #mask { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: none; }
+  #mask.on { display: block; }
+  .dlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 460px; max-height: 82vh; overflow: auto; background: #fff; border-radius: 10px; padding: 20px 22px 18px; }
+  .dlg h2 { font-size: 17px; text-align: center; margin: 0 0 18px; }
+  #close { position: absolute; right: 14px; top: 12px; border: 0; background: none; font-size: 20px; cursor: pointer; color: #65676b; }
+  .row2 { display: flex; gap: 12px; }
+  .field { flex: 1; margin-bottom: 14px; }
+  .lbl { font-size: 12px; color: #65676b; margin-bottom: 4px; }
+  .box { border: 1px solid #ccd0d5; border-radius: 8px; padding: 9px 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .box::after { content: ""; width: 8px; height: 8px; border-right: 2px solid #65676b; border-bottom: 2px solid #65676b; transform: rotate(45deg); margin-top: -4px; }
+  .foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .sum { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e4e6eb; font-size: 13px; }
+  .sum b { font-weight: 600; }
+  .radio { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+  .cardform input { width: 100%; box-sizing: border-box; border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-top: 4px; }
+  .cardform .two { display: flex; gap: 12px; }
+  .err { color: #d93025; font-size: 12px; min-height: 16px; margin-top: 8px; display: none; }
+  .err.on { display: block; }
+  .spin { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none; text-align: center; font-size: 13px; color: #444; }
+  .spin.on { display: block; }
+  .ring { width: 34px; height: 34px; margin: 0 auto 8px; border: 3px solid #d0d3d8; border-top-color: #1877f2; border-radius: 50%; animation: sp .9s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .pop { position: absolute; display: none; width: 300px; max-height: 380px; background: #fff; border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); overflow: hidden; z-index: 40; }
+  .pop.on { display: block; }
+  .pop .search { padding: 8px; border-bottom: 1px solid #e4e6eb; }
+  .pop .search input { width: 100%; box-sizing: border-box; border: 0; outline: 0; background: #f0f2f5; border-radius: 999px; padding: 8px 12px; font-size: 13px; }
+  .pop .list { max-height: 320px; overflow: auto; padding: 4px 0; }
+  .pop .list .opt { padding: 9px 14px; font-size: 13px; cursor: pointer; }
+  .pop .list .opt:hover { background: #f0f2f5; }
+  .pop .list .none { padding: 9px 14px; font-size: 13px; color: #65676b; }
+</style>
+</head>
+<body>
+<h1>账单与支付</h1>
+<table id="accountList">
+  <thead><tr><th>账户</th><th>状态</th><th>付款方式</th><th>当前余额</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<!-- 详情页无 table；保留三个相似标题，防止用自动支付的尾号冒充卡列表。 -->
+<main id="accountDetails" style="display:none"></main>
+
+<div id="mask">
+  <button id="close" aria-label="关闭">✕</button>
+  <div class="dlg" role="dialog" aria-label="添加支付信息">
+    <div class="spin" id="spin"><div class="ring"></div>47%</div>
+
+    <!-- 开场 A：向导「选择所在地和货币」（还没设过营业地点的户） -->
+    <div id="step1">
+      <h2>添加支付信息</h2>
+      <div style="font-size:15px;font-weight:600;margin:0 0 4px">选择所在地和货币</div>
+      <div class="lbl" style="margin-bottom:12px">支付方式因地区而异，因此会根据你的所在地定制。</div>
+      <div class="row2">
+        <div class="field">
+          <div class="lbl" id="lblRegion">国家/地区</div>
+          <div class="box" id="cRegion" role="combobox" aria-haspopup="listbox" aria-label="国家/地区" tabindex="0"><span id="cRegionTxt">中国香港</span></div>
+        </div>
+        <div class="field">
+          <div class="lbl" id="lblCurrency">货币</div>
+          <div class="box" id="cCurrency" role="combobox" aria-haspopup="listbox" aria-label="货币" tabindex="0"><span id="cCurrencyTxt">美元</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl" style="font-size:14px;color:#1c1e21;font-weight:600">设置时区</div>
+        <div class="lbl">广告会根据你的时区投放。</div>
+        <!-- 覆盖只有「设置时区」标题和当前时区文字、没有 aria-label/haspopup 的变体 -->
+        <div class="box" id="cTz" role="button" tabindex="0"><span id="cTzTxt">亚洲上海(GMT+08:00)</span></div>
+        <div class="lbl" style="margin-top:8px">按城市、国家/地区或时区名称搜索</div>
+      </div>
+      <div class="lbl">你的地区和货币设置以后无法更改。</div>
+      <div class="foot"><button class="btn primary" id="next1">下一页</button></div>
+    </div>
+
+    <!-- 开场 B：摘要（已经设过营业地点的户，没有时区可改） -->
+    <div id="stepGeo" style="display:none">
+      <h2>添加支付信息</h2>
+      <div class="sum"><span>营业地点和货币</span><b id="sumGeo">中国香港, 美元 USD</b><button id="editGeo" class="btn">编辑</button></div>
+      <div class="sum"><span>业务和税务信息</span><span>可选 - 添加纳税人识别号或地址</span></div>
+      <div class="foot"><button class="btn primary" id="nextGeo">下一页</button></div>
+    </div>
+
+    <div id="step2" style="display:none">
+      <h2>添加支付方式</h2>
+      <div class="radio"><input type="radio" name="pm" id="pmCard" checked><label for="pmCard">借记卡或信用卡</label></div>
+      <div class="radio"><input type="radio" name="pm" id="pmPaypal"><label for="pmPaypal">PayPal</label></div>
+      <div class="foot"><button class="btn primary" id="next2">下一页</button></div>
+    </div>
+
+    <!-- 卡表单：真站没有 placeholder，只有 name 和旁边的浮动 label -->
+    <div id="step3" style="display:none">
+      <h2>借记卡或信用卡</h2>
+      <div class="cardform">
+        <div class="field"><div class="lbl">持卡人姓名</div><input id="fName" name="firstName" autocomplete="off"></div>
+        <div class="field"><div class="lbl">卡号</div><input id="fNo" name="cardNumber" inputmode="numeric" autocomplete="off"></div>
+        <div class="two">
+          <div class="field"><div class="lbl">MM/YY</div><input id="fExp" name="expiration" autocomplete="off"></div>
+          <div class="field"><div class="lbl">安全码</div><input id="fCvv" name="securityCode" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="foot"><button class="btn primary" id="save">保存</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="pop" id="pop">
+  <div class="search"><input id="popSearch" placeholder="搜索"></div>
+  <div class="list" id="popList" role="listbox"></div>
+</div>
+
+<!-- 有些户一改货币/时区就弹这个：继续 = 关掉旧户重建，取消 = 退出 -->
+<div id="warn" role="alertdialog" aria-label="更新货币和时区要求新建广告账户"
+     style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:430px;background:#fff;border-radius:12px;padding:22px 24px;text-align:center;z-index:60;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+  <div style="font-size:32px;color:#b8860b;line-height:1">⚠</div>
+  <div style="font-weight:600;margin:10px 0 6px">更新货币 和 时区要求新建广告账户</div>
+  <div class="lbl" style="font-size:12px">你更新货币或国家/地区信息后，向你收税的方式也将随之改变。我们必须关闭你的广告账户，并为你新建一个账户。</div>
+  <div style="background:#f0f2f5;border-radius:8px;padding:10px;margin:12px 0;font-size:12px">你的旧账户会被永久关闭，但你仍可查看旧账户。旧账户创建的所有广告都将停止投放。</div>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button class="btn" id="warnCont">继续</button>
+    <button class="btn primary" id="warnCancel">取消</button>
+  </div>
+</div>
+
+<!-- 保存成功的那一下：真站会弹这张卡，要再点「完成」 -->
+<div id="ok" role="dialog" aria-label="支付卡保存成功"
+     style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;background:#fff;border-radius:12px;padding:26px 24px;text-align:center;z-index:70;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+  <div style="width:40px;height:40px;margin:0 auto 12px;border:3px solid #1ea34a;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#1ea34a;font-size:22px">✓</div>
+  <div style="font-weight:600;font-size:16px">支付卡保存成功</div>
+  <div class="lbl" id="okText" style="font-size:13px;margin-top:6px">MasterCard ··0000已添加到你的账户。</div>
+  <div style="display:flex;justify-content:flex-end;margin-top:18px">
+    <button class="btn primary" id="okBtn">完成</button>
+  </div>
+</div>
+
+<!-- 另一条真站分支：卡已经加上了，页面改弹「验证支付方式」催你走发卡行验证。
+     老大实证这种直接点右上角 × 关掉，不点「验证」（点进去要等短信/银行验证码）。 -->
+<div id="verifyPay" role="dialog" aria-modal="true" aria-label="验证支付方式"
+     style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:460px;background:#fff;border-radius:12px;padding:22px 24px;z-index:75;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div style="font-weight:600;font-size:17px">验证支付方式</div>
+    <button class="btn" id="verifyPayClose" aria-label="关闭"
+            style="border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer">×</button>
+  </div>
+  <div style="display:flex;gap:10px;align-items:flex-start;background:#eef7f0;border-radius:10px;padding:12px;margin-top:14px">
+    <div style="width:20px;height:20px;border-radius:50%;background:#1ea34a;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center">✓</div>
+    <div>
+      <div style="font-weight:600">支付卡保存成功</div>
+      <div class="lbl" id="verifyPayText" style="font-size:13px">MasterCard ··0000已添加到你的账户。</div>
+    </div>
+  </div>
+  <div style="font-weight:600;margin-top:16px">验证方式</div>
+  <p class="lbl" style="font-size:13px;line-height:1.6">为确保你使用的是有效的支付方式，你需要验证自己留存的支付方式。你可能会收到由发卡机构直接发送的一次性密码……</p>
+  <div style="display:flex;justify-content:flex-end;margin-top:16px">
+    <button class="btn primary" id="verifyPayGo">验证</button>
+  </div>
+</div>
+
+<!-- 第三种样式（真站 2026-11 实测）：标题「验证MasterCard ····6597」+「验证步骤」+ 两条选项 + 「下一页」。
+     没有「保存成功」字样。老大要求同样点 × 跳过，绝不点「下一页」。 -->
+<div id="verifyCard" role="dialog" aria-modal="true" aria-label="验证MasterCard"
+     style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:#fff;border-radius:12px;padding:22px 24px;z-index:76;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div style="font-weight:600;font-size:17px" id="verifyCardTitle">验证MasterCard ···· 0000</div>
+      <div class="lbl" style="font-size:13px;margin-top:6px">我们会要求你为支付方式完成以下其中一个验证步骤。</div>
+    </div>
+    <button class="btn" id="verifyCardClose" aria-label="关闭"
+            style="border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer">×</button>
+  </div>
+  <div style="display:flex;gap:10px;align-items:flex-start;margin-top:18px">
+    <div style="font-size:16px">🏦</div>
+    <div>
+      <div style="font-weight:600;font-size:14px">通过银行或支付服务提供商验证</div>
+      <div class="lbl" style="font-size:13px">你将跳转到银行或支付服务提供商来完成验证步骤。</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:flex-start;margin-top:14px">
+    <div style="font-size:16px">💳</div>
+    <div>
+      <div style="font-weight:600;font-size:14px">输入卡交易中的验证码</div>
+      <div class="lbl" style="font-size:13px">我们会在你的卡中暂时冻结一小笔款项，然后要求你确认。</div>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:18px">
+    <button class="btn primary" id="verifyCardNext">下一页</button>
+  </div>
+</div>
+
+<script>
+/* 时区数据照真站的两种文案：未过滤时是 IANA 名 + 偏移（CET (GMT+01:00)），
+   按中文城市搜索之后选项变成中文（亚洲卡拉奇(GMT+05:00)）。 */
+const TZ = [
+  { id: 'Africa/Cairo', city: '开罗', zh: '非洲开罗', off: '+02:00' },
+  { id: 'America/New_York', city: '纽约', zh: '美洲纽约', off: '-05:00' },
+  { id: 'America/Sao_Paulo', city: '圣保罗', zh: '美洲圣保罗', off: '-03:00' },
+  { id: 'Europe/Madrid', city: '马德里', zh: '欧洲马德里', off: '+01:00' },
+  { id: 'Asia/Hong_Kong', city: '香港', zh: '亚洲香港', off: '+08:00' },
+  { id: 'Asia/Karachi', city: '卡拉奇', zh: '亚洲卡拉奇', off: '+05:00' },
+  { id: 'Asia/Shanghai', city: '上海', zh: '亚洲上海', off: '+08:00' },
+  { id: 'Asia/Singapore', city: '新加坡', zh: '亚洲新加坡', off: '+08:00' },
+  { id: 'Asia/Taipei', city: '台北', zh: '亚洲台北', off: '+08:00' },
+  { id: 'Asia/Tashkent', city: '塔什干', zh: '亚洲塔什干', off: '+05:00' },
+  { id: 'CET', city: '', zh: '', off: '+01:00' },
+  { id: 'CST6CDT', city: '', zh: '', off: '-06:00' },
+  { id: 'EST', city: '', zh: '', off: '-05:00' },
+  { id: 'Etc/GMT', city: '', zh: '', off: '+00:00' },
+  { id: 'Europe/London', city: '伦敦', zh: '欧洲伦敦', off: '+00:00' },
+];
+
+const DATA = {
+  region: ['中国香港', '中国台湾', '美国', '英国', '巴西', '新加坡', '越南', '泰国'],
+  currency: ['美元', '港币', '新台币', '人民币', '巴西雷亚尔', '新加坡元', '越南盾', '泰铢',
+    '丹麦克朗', '乌克兰格里夫纳', '乌拉圭比索', '以色列新谢克尔', '冰岛克朗', '加元', '匈牙利福林', '南非兰特'],
+};
+
+/* 三个户：前两个走向导（第 1 屏要选地区/货币/时区），第三个已经设过营业地点 → 摘要 */
+const accounts = [
+  { id: '190000000000084', name: 'Sample Account', geoSet: false, tz: 'Asia/Shanghai' },
+  { id: '1900000000000072', name: 'Lee Chen', geoSet: false, tz: 'Asia/Shanghai' },
+  { id: '2211483109747585', name: 'Niki Kumar', geoSet: true, tz: 'Asia/Shanghai' },
+  /* 这个户一改货币/时区就会被拦：「更新货币和时区要求新建广告账户」→ 插件必须点取消并跳过 */
+  { id: '1900000000000093', name: 'Ana Silva', geoSet: true, tz: 'Asia/Shanghai', warnOnChange: true },
+  /* 老大那次事故的复现：户本来在西班牙/欧元/马德里，脚本要改成香港/美元/圣保罗。
+     只要有一项没设成，就绝不能拿半吊子配置去提交。 */
+  { id: '7788990011223344', name: 'Spain Case', geoSet: false, region: '西班牙', currency: '欧元', tz: 'Europe/Madrid' },
+  /* 已经绑过卡的户：付款方式列写着卡尾号，行上没有「添加支付方式」只有「查看详情」。
+     识别「哪些户还没绑卡」时必须把它排掉，否则会给它再绑一张。 */
+  { id: '3344556677889900', name: 'Bound Already', geoSet: true, tz: 'Asia/Shanghai', pm: 'Visa •••• 4242', bound: true },
+  /* 付款方式列认不出的户：既没写「无支付方式」也没有卡尾号（真站加载失败/骨架屏就这样）。
+     三态里的 unknown —— 不许当成「没卡」，也不许当成「有卡」。 */
+  { id: '4455667788990011', name: 'Unknown Method', geoSet: true, tz: 'Asia/Shanghai', pm: '' },
+  /* 老大 m01721 遇到的那类户：早就定过营业地点/货币，点「添加支付方式」直接进「选支付方式类型」，
+     这一屏根本没有地区 / 货币 / 时区控件。核对不到不等于没对上，不许因此把整户扔掉。 */
+  { id: '3272782166246192', name: '11.19大黑 - 4', geoSet: true, noProfile: true, tz: 'Asia/Shanghai' },
+];
+
+const state = { region: '中国香港', currency: '美元', tz: '亚洲上海(GMT+08:00)' };
+const saved = [];
+let current = null;
+
+const tzText = (t) => t.zh ? t.zh + '(GMT' + t.off + ')' : t.id + ' (GMT' + t.off + ')';
+
+document.getElementById('rows').innerHTML = accounts.map((a) => `
+  <tr role="row" data-id="${a.id}">
+    <td><b>${a.id}</b><div style="color:#65676b;font-size:12px">编号：${a.id}</div></td>
+    <td><span class="tag"><i class="dot"></i>使用中</span></td>
+    <td class="pm">${a.pm === undefined ? '无支付方式' : a.pm}</td>
+    <td>$0.00</td>
+    <td>${a.bound
+      ? '<button class="btn" data-detail="' + a.id + '">查看详情</button>'
+      : '<button class="btn" data-add="' + a.id + '">添加支付方式</button>'}</td>
+  </tr>`).join('');
+
+/* 只切换夹具 DOM/路由，不发网络请求；列表仍保留，返回时可核对未被读取操作修改。 */
+function showDetails(id, mode = 'bound') {
+  document.getElementById('accountList').style.display = 'none';
+  const details = document.getElementById('accountDetails');
+  details.style.display = '';
+  details.innerHTML = `<button id="detailBack">返回</button><h1>账户详情</h1>
+    <section><h2>未结余额</h2><p>$0.00</p><p>当你的应付余额达到 $2.00</p></section>
+    <section><h2>付款方式</h2><p>自动支付</p><div>系统将从MasterCard ••••9999收取未结余额。</div></section>
+    <section ${mode === 'loading' ? 'aria-busy="true"' : ''}><h2>支付方式</h2><button>添加支付方式</button>
+      ${mode === 'empty' ? '<p>你尚未添加任何支付方式。</p>' : ''}
+      ${mode === 'bound' ? '<div><span>MasterCard ••••0988</span><span>默认 到期日：11/29</span></div>' : ''}
+    </section><section><h2>企业信息</h2><p>地址 越南 / 货币 智利比索 CLP</p></section>`;
+  const url = new URL(location.href);
+  url.pathname = url.pathname.replace(/\/accounts(?:\/details)?$/, '/accounts/details');
+  url.searchParams.set('asset_id', id);
+  history.pushState({}, '', url);
+  document.getElementById('detailBack').onclick = showAccountList;
+}
+function showAccountList() {
+  document.getElementById('accountDetails').style.display = 'none';
+  document.getElementById('accountDetails').textContent = '';
+  document.getElementById('accountList').style.display = '';
+  const url = new URL(location.href);
+  url.pathname = url.pathname.replace(/\/accounts\/details$/, '/accounts');
+  history.pushState({}, '', url);
+}
+document.addEventListener('click', (e) => {
+  const detail = e.target.closest('[data-detail]');
+  if (detail) showDetails(detail.getAttribute('data-detail'));
+});
+
+const mask = document.getElementById('mask');
+const spin = document.getElementById('spin');
+const s1 = document.getElementById('step1');
+const sGeo = document.getElementById('stepGeo');
+const s2 = document.getElementById('step2');
+const s3 = document.getElementById('step3');
+
+function show(el) {
+  [s1, sGeo, s2, s3].forEach((x) => { x.style.display = x === el ? '' : 'none'; });
+}
+
+document.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]');
+  if (!add) return;
+  const id = add.getAttribute('data-add');
+  current = accounts.find((a) => a.id === id);
+  state.region = current.region || '中国香港';
+  state.currency = current.currency || '美元';
+  state.tz = tzText(TZ.find((t) => t.id === current.tz));
+  document.getElementById('cTzTxt').textContent = state.tz;
+  document.getElementById('cRegionTxt').textContent = state.region;
+  document.getElementById('cCurrencyTxt').textContent = state.currency;
+  document.getElementById('sumGeo').textContent = state.region + ', ' + state.currency
+    + (state.currency === '美元' ? ' USD' : state.currency === '欧元' ? ' EUR' : '');
+  mask.classList.add('on');
+  /* noProfile：真站有的户早就定过营业地点/货币，点「添加支付方式」直接进「选支付方式类型」这一屏，
+     上面根本没有地区 / 货币 / 时区控件 */
+  show(current.noProfile ? s2 : current.geoSet ? sGeo : s1);
+  spin.classList.add('on');
+  setTimeout(() => spin.classList.remove('on'), 900);   /* 真站那圈 47% 进度 */
+});
+
+document.getElementById('close').addEventListener('click', () => mask.classList.remove('on'));
+
+const nextBtn1 = document.getElementById('next1');
+const nextGeo = document.getElementById('nextGeo');
+const next2 = document.getElementById('next2');
+
+/* 真站点了「下一页」要转一两秒才换屏；换了货币/时区的户还会先弹「要求新建广告账户」 */
+function goStep2() {
+  if (current && current.warnOnChange) {
+    document.getElementById('warn').style.display = '';
+    return;
+  }
+  setTimeout(() => show(s2), 1400);
+}
+
+nextBtn1.addEventListener('click', goStep2);
+nextGeo.addEventListener('click', goStep2);
+document.getElementById('editGeo').addEventListener('click', () => show(s1));
+next2.addEventListener('click', () => setTimeout(() => show(s3), 1800));
+
+document.getElementById('warnCancel').addEventListener('click', () => {
+  document.getElementById('warn').style.display = 'none';
+  mask.classList.remove('on');
+  window.__billingSkipped = (window.__billingSkipped || []).concat(current ? current.id : '');
+  if (current) current.warnOnChange = false;    /* 只拦一次，别把测试卡死 */
+});
+
+document.getElementById('warnCont').addEventListener('click', () => {
+  document.getElementById('warn').style.display = 'none';
+  setTimeout(() => show(s2), 600);
+});
+
+document.getElementById('save').addEventListener('click', () => {
+  const name = document.getElementById('fName').value.trim();
+  const no = document.getElementById('fNo').value.replace(/\D/g, '');
+  const exp = document.getElementById('fExp').value.trim();
+  const cvv = document.getElementById('fCvv').value.trim();
+  const err = document.getElementById('err');
+  /* 照抄真站的两种失败 */
+  if (no.length < 15) { err.textContent = '卡号无效，请检查后重试'; err.classList.add('on'); return; }
+  if (cvv.length < 3) { err.textContent = '安全码无效，请检查后重试'; err.classList.add('on'); return; }
+  err.classList.remove('on');
+  const rec = { act: current.id, name, no, exp, cvv, region: state.region, currency: state.currency, tz: state.tz };
+  current.geoSet = true;
+  saved.push(rec);
+  window.__billingSaved = saved;
+  /* 真站保存后会弹「支付卡保存成功 … 已添加到你的账户」+「完成」，要再点一下才算收工 */
+  document.getElementById('okText').textContent = 'MasterCard ··' + no.slice(-4) + '已添加到你的账户。';
+  if (window.__verifyPayMode) {
+    /* 卡已经加上了，但页面弹的是「验证支付方式」——点 × 才算收工 */
+    show(s2);
+    document.getElementById('verifyPayText').textContent = 'MasterCard ··' + no.slice(-4) + '已添加到你的账户。';
+    setTimeout(() => { document.getElementById('verifyPay').style.display = ''; }, 300);
+    return;
+  }
+  if (window.__verifyCardMode) {
+    /* 第三种样式：标题「验证MasterCard ····XXXX」+「验证步骤」+「下一页」，没有「保存成功」字样 */
+    show(s2);
+    document.getElementById('verifyCardTitle').textContent = '验证MasterCard ···· ' + no.slice(-4);
+    setTimeout(() => { document.getElementById('verifyCard').style.display = ''; }, 300);
+    return;
+  }
+  const showSuccess = () => {
+    document.getElementById('ok').style.display = '';
+    window.__billingOkShown = (window.__billingOkShown || 0) + 1;
+  };
+  if (window.__delayBillingSuccess) {
+    show(s2); // 卡表单先消失，成功提示晚到。
+    document.getElementById('ok').removeAttribute('role');
+    setTimeout(showSuccess, 1200);
+  } else showSuccess();
+});
+
+/* 「验证支付方式」分支：卡已经加上了，弹窗只要点 × 收掉 */
+document.getElementById('verifyPayGo').addEventListener('click', () => {
+  window.__verifyClicked = (window.__verifyClicked || 0) + 1;
+});
+document.getElementById('verifyPayClose').addEventListener('click', () => {
+  document.getElementById('verifyPay').style.display = 'none';
+  mask.classList.remove('on');
+  const pm = document.querySelector('[data-id="' + current.id + '"] .pm');
+  const no = saved.length ? saved[saved.length - 1].no : '';
+  if (pm) pm.textContent = 'Visa •••• ' + no.slice(-4);
+  ['fName', 'fNo', 'fExp', 'fCvv'].forEach((k) => { document.getElementById(k).value = ''; });
+  window.__verifyPayClosed = (window.__verifyPayClosed || 0) + 1;
+});
+
+/* 「验证MasterCard / 验证步骤」分支：同样只点 ×，绝不点「下一页」 */
+document.getElementById('verifyCardNext').addEventListener('click', () => {
+  window.__verifyCardNextClicked = (window.__verifyCardNextClicked || 0) + 1;
+});
+document.getElementById('verifyCardClose').addEventListener('click', () => {
+  document.getElementById('verifyCard').style.display = 'none';
+  mask.classList.remove('on');
+  const pm = document.querySelector('[data-id="' + current.id + '"] .pm');
+  const no = saved.length ? saved[saved.length - 1].no : '';
+  if (pm) pm.textContent = 'Visa •••• ' + no.slice(-4);
+  ['fName', 'fNo', 'fExp', 'fCvv'].forEach((k) => { document.getElementById(k).value = ''; });
+  window.__verifyCardClosed = (window.__verifyCardClosed || 0) + 1;
+});
+
+document.getElementById('okBtn').addEventListener('click', () => {
+  document.getElementById('ok').style.display = 'none';
+  mask.classList.remove('on');
+  const pm = document.querySelector('[data-id="' + current.id + '"] .pm');
+  const no = saved.length ? saved[saved.length - 1].no : '';
+  if (pm && !window.__hideBillingRowUpdate) pm.textContent = 'Visa •••• ' + no.slice(-4);
+  ['fName', 'fNo', 'fExp', 'fCvv'].forEach((k) => { document.getElementById(k).value = ''; });
+  window.__billingOkDone = (window.__billingOkDone || 0) + 1;
+});
+
+/* 自绘下拉：pointerdown 打开；时区那一屏只有 2 个 combobox，时区是 role=button */
+const pop = document.getElementById('pop');
+const popList = document.getElementById('popList');
+const popSearch = document.getElementById('popSearch');
+let openFor = null;
+
+function renderOptions(key, q) {
+  if (key === 'tz') {
+    const query = (q || '').trim();
+    let rows = TZ;
+    if (query) {
+      const low = query.toLowerCase();
+      rows = TZ.filter((t) => t.id.toLowerCase().indexOf(low) >= 0
+        || (t.city && t.city.indexOf(query) >= 0)
+        || (t.zh && t.zh.indexOf(query) >= 0));
+    }
+    /* 未过滤时就是真站那种 IANA 名，过滤之后才给中文名 */
+    popList.innerHTML = rows.length
+      ? rows.map((t) => `<div class="opt">${tzText(t)}</div>`).join('')
+      : '<div class="none">没有匹配项</div>';
+    return;
+  }
+  const list = (DATA[key] || []).filter((s) => !q || s.indexOf(q) >= 0);
+  popList.innerHTML = list.length
+    ? list.map((s) => `<div class="opt">${s}</div>`).join('')
+    : '<div class="none">没有匹配项</div>';
+}
+
+function closePop() { pop.classList.remove('on'); openFor = null; }
+
+[['cRegion', 'region'], ['cCurrency', 'currency'], ['cTz', 'tz']].forEach(([id, key]) => {
+  document.getElementById(id).addEventListener('pointerdown', () => {
+    if (spin.classList.contains('on')) return;    /* 加载中点了没反应，跟真站一样 */
+    openFor = key;
+    renderOptions(key, '');
+    /* 真站的搜索框 placeholder 就是当前选中的值 */
+    popSearch.value = '';
+    popSearch.placeholder = document.getElementById(id === 'cTz' ? 'cTzTxt' : (id === 'cRegion' ? 'cRegionTxt' : 'cCurrencyTxt')).textContent;
+    const r = document.getElementById(id).getBoundingClientRect();
+    pop.style.left = (r.left + window.scrollX) + 'px';
+    pop.style.top = (r.bottom + window.scrollY + 4) + 'px';
+    pop.classList.add('on');
+  });
+});
+
+popSearch.addEventListener('input', () => { if (openFor) renderOptions(openFor, popSearch.value); });
+
+popList.addEventListener('click', (e) => {
+  const opt = e.target.closest('.opt');
+  if (!opt || !openFor) return;
+  const val = opt.textContent;
+  if (openFor === 'tz') {
+    const t = TZ.find((x) => tzText(x) === val || (x.id + ' (GMT' + x.off + ')') === val);
+    state.tz = t ? tzText(t) : val;
+    if (current && t) current.tz = t.id;
+    document.getElementById('cTzTxt').textContent = state.tz;
+  } else {
+    state[openFor] = val;
+    document.getElementById(openFor === 'region' ? 'cRegionTxt' : 'cCurrencyTxt').textContent = val;
+  }
+  closePop();
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (!pop.classList.contains('on')) return;
+  if (pop.contains(e.target)) return;
+  if (e.target.closest('#cRegion,#cCurrency,#cTz')) return;
+  closePop();
+});
+
+/* 注意：真站按 Escape 会关掉整个「添加支付信息」弹窗，夹具照抄这个坑 */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (pop.classList.contains('on')) closePop();
+  else mask.classList.remove('on');
+});
+</script>
+</body>
+</html>

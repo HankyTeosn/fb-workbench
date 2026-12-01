@@ -1,0 +1,1 @@
+self.__FB_MODULE = 'm07';

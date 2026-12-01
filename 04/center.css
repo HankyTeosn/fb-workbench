@@ -1,0 +1,65 @@
+body { background: var(--bg); min-height: 100vh; }
+
+.topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .logo {
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: var(--logo-grad);
+  color: var(--on-brand);
+  box-shadow: 0 2px 6px rgba(27, 110, 243, .28);
+}
+.brand h1 { font-size: 14px; }
+.brand .ver { font-size: 11px; color: var(--muted); }
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 20px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.table-host { height: 220px; display: flex; flex-direction: column; }
+.table-host.short { height: 220px; }
+
+.settings { display: flex; flex-direction: column; gap: 12px; max-width: 520px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-radius: 5px;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  cursor: pointer;
+  font-family: var(--mono);
+}
+.chip:hover { border-color: var(--brand); color: var(--brand); }
+
+.switch-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.switch-row b { font-size: 12.5px; font-weight: 500; display: block; }
+.switch-row .hint { margin-top: 2px; }
+
+.job-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.job-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.progress { display: flex; align-items: center; gap: 8px; }
+.progress .bar { flex: 1; height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; min-width: 60px; }
+.progress .bar i { display: block; height: 100%; background: var(--brand); border-radius: 4px; }
+.progress .pct { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
+.acts { display: flex; gap: 4px; }

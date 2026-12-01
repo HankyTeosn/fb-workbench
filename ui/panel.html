@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FB 全能工作台侧边栏</title>
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body>
+  <div class="panel-shell">
+    <header class="panel-head">
+      <div class="panel-brand">
+        <img src="../icons/icon16.png" alt="">
+        <span>FB 全能工作台</span>
+        <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+      </div>
+      <nav class="panel-tabs" id="panelTabs" role="tablist" aria-label="侧边栏页面">
+        <button type="button" role="tab" data-panel="exporter" class="active" aria-selected="true">导出器</button>
+        <button type="button" role="tab" data-panel="ops" aria-selected="false">上户</button>
+        <button type="button" role="tab" data-panel="billing" aria-selected="false">绑卡</button>
+        <button type="button" role="tab" data-panel="hub" aria-selected="false">下载</button>
+        <button type="button" role="tab" data-panel="columns" aria-selected="false">列同步</button>
+        <button type="button" role="tab" data-panel="tabs" aria-selected="false">标签管家</button>
+        <button type="button" role="tab" data-panel="about" aria-selected="false">关于</button>
+      </nav>
+    </header>
+    <main class="panel-frame-host">
+      <iframe id="panelFrame" title="导出器"></iframe>
+      <div class="panel-loading" id="panelLoading" role="status">正在加载…</div>
+      <div class="panel-error hidden" id="panelError" role="alert">
+        <strong>页面加载失败</strong>
+        <span>请切换标签后重试。</span>
+      </div>
+    </main>
+  </div>
+  <script src="frame-host.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

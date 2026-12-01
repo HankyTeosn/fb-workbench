@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>下载中心 · 通用视频下载器</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="center.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="center">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">
+      <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="5.5" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 9.4l4.6 2.6-4.6 2.6z" fill="currentColor"/></svg>
+    </span>
+    <div>
+      <h1>下载中心</h1>
+      <span class="ver">通用视频下载器 v2.7.52</span>
+      <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+    </div>
+  </div>
+  <div class="grow"></div>
+  <button class="btn btn-sm" id="openFolder">打开下载目录</button>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">01</span>
+      <h3 class="grow">进行中</h3>
+      <span class="pill pill-line num" id="activeCount">0</span>
+      <button class="btn btn-sm btn-ghost" id="clearFinished">清理已结束</button>
+    </div>
+    <div class="table-host" id="activeHost"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">02</span>
+      <h3 class="grow">历史记录</h3>
+      <span class="pill pill-line num" id="histCount">0</span>
+      <button class="btn btn-sm btn-ghost" id="clearHistory">清空历史</button>
+    </div>
+    <div class="table-host" id="histHost"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><span class="card-no">03</span><h3 class="grow">下载设置</h3></div>
+    <div class="card-bd settings">
+      <div class="field">
+        <label class="field-label">文件名模板</label>
+        <input class="input" id="tpl" placeholder="{title}-{quality}-{date}">
+        <div class="chips">
+          <button class="chip" data-tag="{title}">标题</button>
+          <button class="chip" data-tag="{quality}">清晰度</button>
+          <button class="chip" data-tag="{date}">日期</button>
+          <button class="chip" data-tag="{host}">域名</button>
+        </div>
+      </div>
+      <label class="switch-row">
+        <div class="grow">
+          <b>按域名建子文件夹</b>
+          <p class="hint">下载到「下载目录 / 域名 / 文件」</p>
+        </div>
+        <span class="switch"><input type="checkbox" id="subfolder"><span class="track"></span></span>
+      </label>
+      <div class="field">
+        <label class="field-label">同时下载</label>
+        <select class="select" id="conc">
+          <option value="1">1 个（推荐，流媒体合并吃内存）</option>
+          <option value="2">2 个</option>
+        </select>
+      </div>
+      <p class="hint">流媒体（m3u8 / mpd）会在后台抓取全部分片后合并成 mp4，时长与清晰度越高越慢。单个文件上限 2GB。</p>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/js/module-04.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="center.js"></script>
+</body>
+</html>

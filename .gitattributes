@@ -1,0 +1,39 @@
+# 默认：按文本处理，Git 自己判断是不是二进制
+* text=auto eol=lf
+
+# Windows 脚本必须 CRLF，否则 cmd 解析出错
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 扩展源码：保持 LF
+*.js   text eol=lf
+*.mjs  text eol=lf
+*.cjs  text eol=lf
+*.json text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+*.py   text eol=lf
+
+# 二进制：别做行尾转换，也别显示 diff
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.zip  binary
+*.xlsx binary
+*.xls  binary
+*.docx binary
+*.pdf  binary
+
+# 测试快照与基线：diff 没意义
+tools/engine-baseline.json -diff
+docs/**/live-*.json        -diff
+docs/**/*.hashes.json      -diff
+
+# 语言统计：不把归档文档算进去，否则仓库看着像全是文档
+docs/_archive/** linguist-documentation
+docs/**          linguist-documentation

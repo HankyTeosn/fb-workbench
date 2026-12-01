@@ -1,0 +1,32 @@
+{
+  "name": "fb-workbench",
+  "version": "2.7.52",
+  "description": "FB 全能工作台 — 广告表跨账户清洗导出、列布局同步、素材批量下载、通用视频下载、标签内存管家，以及把整份广告表复制到多个广告户（上户与巡检）。",
+  "author": "王老吉团队",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/HankyTeosn/fb-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HankyTeosn/fb-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HankyTeosn/fb-workbench/issues"
+  },
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3",
+    "facebook-ads",
+    "ads-manager",
+    "ad-export",
+    "video-downloader"
+  ],
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "test": "node tools/all.mjs",
+    "bump": "node tools/bump-version.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}

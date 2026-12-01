@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>FB 全能工作台 · 离屏下载</title>
+</head>
+<body>
+<!-- 离屏文档：没有界面，只用来把 HLS/DASH 分段合并成文件。
+     service worker 里没有 URL.createObjectURL，Blob 下载必须在这里做。 -->
+<script src="../lib/stream.js"></script>
+<script src="off.js"></script>
+<!-- 06 的上户执行体也挂在这里。
+     离屏文档是唯一一个「不会休眠、又没有界面」的执行环境：
+     service worker 会被 Chrome 掐掉，重建跑到一半就断；扩展自己的后台页签
+     会出现在标签栏里，用户能关掉它。离屏文档两个问题都没有。
+     Chrome 只允许一个离屏文档，所以下载和上户共用这一个，不各建各的。
+     它的顶层只注册 onMessage（前缀 m06o），不碰这里的 DOM，互不干扰。
+
+     前面这两个共享库不是可选的：06/content.js 的每条 Graph 请求都要经
+     self.FBKit.sendBg 交给后台代发（内容脚本的 fetch 受页面 CORS 约束，
+     直接打 graph.facebook.com 会 Failed to fetch）。漏了它们，
+     所有请求都会回 NO_KIT「共享消息层没加载」，界面看起来就像没登录。
+     module-06.js 只有一行，作用是给消息补上 __m: 'm06' 让后台路由到 06。 -->
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/module-06.js"></script>
+<script src="../06/content.js"></script>
+</body>
+</html>

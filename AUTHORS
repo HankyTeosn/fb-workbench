@@ -1,0 +1,32 @@
+# 作者与署名
+
+## 主要作者
+
+**王老吉团队** — 设计、开发、真机验收、全部版本维护。
+
+- GitHub：[@HankyTeosn](https://github.com/HankyTeosn)
+- 仓库：[fb-workbench](https://github.com/HankyTeosn/fb-workbench)
+- 署名格式：`王老吉团队`
+
+对外发布时，版权声明与作者署名统一写作：
+
+```
+Copyright (c) 2026 王老吉团队
+```
+
+署名出现在四个地方，改动其一要同步其余：
+
+| 位置 | 内容 |
+| --- | --- |
+| `manifest.json` | `"author": "王老吉团队"`、`action.default_title` 结尾带团队名 |
+| 界面 | 弹窗 / 侧边栏 / 各模块页头的署名行，悬停提示「王老吉团队 · MIT License」 |
+| 关于页 | `ui/about.html` 的「作者与许可」一节与页脚 |
+| 文档 | 本文件、[README.md](README.md) 第七节、[LICENSE](LICENSE) |
+
+`tools/verify-byline.mjs` 会检查上述位置是否一致；改署名后跑一次，
+漏改任何一处都会红。
+
+## 贡献
+
+本项目目前由作者本人维护。外部贡献请先读 [CONTRIBUTING.md](CONTRIBUTING.md)，
+提交的代码默认按 [LICENSE](LICENSE) 的 MIT 条款授权。

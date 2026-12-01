@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>FB 资料库素材下载器</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="library">
+
+<header class="hd">
+  <span class="logo">
+    <svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 3.5v10m0 0l-3.6-3.6M12 13.5l3.6-3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 18h15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+  </span>
+  <div class="grow">
+    <h1>素材下载器</h1>
+    <span class="ver">v2.7.52 · 广告资料库</span>
+    <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+  </div>
+  <span class="pill pill-line" id="statPill">—</span>
+</header>
+
+<main class="bd">
+
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">01</span>
+      <h3 class="grow">下载队列</h3>
+      <button class="btn btn-sm btn-ghost" id="retry">重试失败</button>
+      <button class="btn btn-sm btn-ghost" id="clear">清空</button>
+    </div>
+    <div class="card-bd">
+      <div id="qList" class="q-list"></div>
+      <div id="qEmpty" class="empty-mini">队列为空。到广告资料库页面，鼠标移到视频卡片上即可勾选。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><span class="card-no">02</span><h3 class="grow">下载设置</h3></div>
+    <div class="card-bd col gap-10">
+      <div class="field">
+        <label class="field-label">文件名模板</label>
+        <input class="input" id="tpl" placeholder="{page}-{quality}-{date}">
+        <div class="chips">
+          <button class="chip" data-tag="{page}">主页名</button>
+          <button class="chip" data-tag="{quality}">清晰度</button>
+          <button class="chip" data-tag="{date}">日期</button>
+          <button class="chip" data-tag="{index}">序号</button>
+        </div>
+      </div>
+      <label class="switch-row">
+        <div class="grow">
+          <b>按主页建子文件夹</b>
+          <p class="hint">下载到「下载目录 / 主页名 / 文件」</p>
+        </div>
+        <span class="switch"><input type="checkbox" id="subfolder" checked><span class="track"></span></span>
+      </label>
+      <div class="field">
+        <label class="field-label">同时下载</label>
+        <select class="select" id="conc">
+          <option value="1">1 条（最稳）</option>
+          <option value="2" selected>2 条（推荐）</option>
+          <option value="3">3 条（快，易被限速）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">批量下载默认清晰度</label>
+        <div class="seg" id="preferSeg">
+          <button data-p="hd" class="on">高清优先</button>
+          <button data-p="sd">标清优先</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd"><span class="card-no">03</span><h3 class="grow">广告采集</h3></div>
+    <div class="card-bd col gap-10">
+      <div id="adStats" role="status">已采集 0 条（视频 0 / 图片 0）</div>
+      <p id="adHint" class="hint">到广告资料库页面滚动一下，让它自己加载</p>
+      <div><button class="btn btn-sm" id="collectAds">采集本页</button>
+        <button class="btn btn-sm" id="exportCsv">导出 CSV</button>
+        <button class="btn btn-sm" id="exportJson">导出 JSON</button></div>
+      <p class="hint">曝光、花费、覆盖这三列只有政治与议题类广告才有；euTotalReach 只有欧盟广告才有。普通商业广告这里一律为空 —— 不是没采集到，是平台不给。</p>
+    </div>
+  </section>
+
+  <button class="btn btn-primary btn-block btn-lg" id="go">打开广告资料库</button>
+
+  <ul class="tips">
+    <li>卡片左上角勾选框 → 底部「下载高清」批量入队</li>
+    <li>右上角圆按钮 → 单条下载，可选清晰度</li>
+    <li>素材地址有时效，过期就重新扫一次页面</li>
+  </ul>
+</main>
+
+<footer class="ft">
+  <span>只读公开素材 · 不上传</span>
+  <span id="ver">v2.7.52</span>
+</footer>
+
+<script src="../shared/js/module-03.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

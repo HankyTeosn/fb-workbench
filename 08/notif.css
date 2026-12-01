@@ -1,0 +1,28 @@
+/* 08 · 违规通知清理（被动技能）— 样式
+ *
+ * 这个文件很小，但它是三道防线里最早的一道：CSS 在元素被插入的那一刻就生效，
+ * 比任何 JS 都早，连一帧都不给它画出来。
+ */
+
+/* 藏东西：卡片、弹窗、遮罩，全靠这一个标记 */
+[data-fbw-notif-hidden="1"] {
+  display: none !important;
+}
+
+/* 第一道防线，纯 CSS，零延迟。
+ *
+ * Facebook 的 modal 一般把标题同时写进 aria-label，所以这条能在元素插入的瞬间挡住。
+ * 猜不中只是不匹配，没有副作用；猜中了 JS 那边连活都不用干。
+ * 两条都要 —— 中文界面和英文界面文案不一样。 */
+div[role="dialog"][aria-label*="发生了什么"],
+div[role="dialog"][aria-label*="What happened"] {
+  display: none !important;
+}
+
+/* 弹窗被 display:none 之后，Facebook 加在 body/html 上的滚动锁不会自己撤，
+ * 页面就滚不动了。用 !important 的 CSS 去顶，比改 inline style 稳 ——
+ * Facebook 随时会把 inline style 重新写一遍，CSS 规则它盖不掉。 */
+html[data-fbw-notif-scroll="1"],
+html[data-fbw-notif-scroll="1"] body {
+  overflow: auto !important;
+}

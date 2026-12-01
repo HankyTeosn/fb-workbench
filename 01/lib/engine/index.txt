@@ -1,0 +1,12 @@
+# engine 分片加载顺序（workbench.html 的 <script> 顺序必须与此一致）
+00-ns.js
+10-codec.js
+20-parse.js
+30-repair.js
+40-xlsx.js
+50-media.js
+60-rename.js
+65-lang.js
+66-copy.js
+68-media.js
+70-io.js

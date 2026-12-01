@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于 FB 全能工作台</title>
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body>
+<div class="about">
+  <header class="about-head">
+    <img src="../icons/icon48.png" alt="">
+    <div class="about-title grow">
+      <h1>FB 全能工作台</h1>
+      <span class="about-sub">
+        <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="ver" id="verLine">v2.7.52</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>MIT License</span>
+      </span>
+    </div>
+  </header>
+
+  <p class="lede">
+    一条 Facebook 投放链路上的七件事，收在一个扩展里：
+    <b>导表 → 同步列布局 → 下载素材 → 上户复制 → 巡检删违规 → 批量绑卡 → 顺手管内存。</b>
+    广告表解析、清洗、导出全程在你本机完成，不经过任何服务器。
+  </p>
+
+  <section class="sect">
+    <h2>它做什么</h2>
+    <div class="mods">
+      <div class="mod">
+        <span class="mod-no">m01</span>
+        <div class="mod-txt">
+          <b>广告跨账户导出器</b>
+          <span>清对象标识符、修多语言块状导出、语言位与文案随机化、xlsx/CSV/TSV 输出、分批导出、导入自检。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m02</span>
+        <div class="mod-txt">
+          <b>列布局同步</b>
+          <span>把 Ads Manager 的列布局存成模板，换账户一键套用，可批量套到名下所有户，套前先查同名预设。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m03</span>
+        <div class="mod-txt">
+          <b>资料库素材下载</b>
+          <span>广告资料库卡片勾选即批量下载：多清晰度、队列、重试、文件名模板、按主页建目录。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m04</span>
+        <div class="mod-txt">
+          <b>通用视频下载</b>
+          <span>任意网页右键下视频，HLS/DASH 分段合并、AES-128、blob、下载中心与历史。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m05</span>
+        <div class="mod-txt">
+          <b>标签管家</b>
+          <span>按真实闲置时长回收后台标签内存：LRU、白名单、单标签保护、工作集快照。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m06</span>
+        <div class="mod-txt">
+          <b>上户与巡检</b>
+          <span>扫存活户捞被拒广告并批量删；导入表复制到目标户，1–4 个系列并发、可停可续。</span>
+        </div>
+      </div>
+      <div class="mod">
+        <span class="mod-no">m07</span>
+        <div class="mod-txt">
+          <b>批量绑卡</b>
+          <span>账单页批量绑卡，地区／货币／时区可选，卡信息只在内存里，绑完即清。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <h2>数据怎么走</h2>
+    <div class="facts">
+      <div class="fact">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>广告表</b> 只在本机解析和导出，文件不出浏览器。</span>
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>会话令牌</b> 读你当前登录页里的那一份，存在本机扩展存储里（卸载即清），只发给 Meta。</span>
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>卡号与 CVV</b> 不写磁盘；绑定过程中在内存里用，草稿存在当前标签页的会话存储里，关掉标签即清。</span>
+      </div>
+      <div class="fact">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><b>没有账号体系</b>，没有统计埋点，没有第三方 SDK，不加载任何远程代码。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <h2>作者与许可</h2>
+    <div class="credit">
+      <div class="credit-name">
+        <b>王老吉团队</b>
+        <span class="pill pill-ok">MIT</span>
+      </div>
+      <div class="credit-line">设计与开发 · 真机验收 · 全部版本维护</div>
+      <a class="credit-link" id="repoLink" href="https://github.com/HankyTeosn/fb-workbench" target="_blank" rel="noopener noreferrer">
+        <span>github.com/HankyTeosn/fb-workbench</span>
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3.5h6.5V10M12.5 3.5L4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="credit-line mt-8">源码、变更史与问题反馈都在仓库里。许可条款见随包的 LICENSE。</div>
+    </div>
+  </section>
+
+  <footer class="about-foot">
+    <span class="foot-brand">王老吉团队</span> · MIT License · 纯本地处理
+  </footer>
+</div>
+<script src="about.js"></script>
+</body>
+</html>

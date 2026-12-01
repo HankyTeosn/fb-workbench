@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>FB 列布局同步器</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="columns">
+
+<header class="hd">
+  <span class="logo">
+    <svg viewBox="0 0 24 24" width="17" height="17"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 5v14M3.5 10.5h17" stroke="currentColor" stroke-width="1.7"/></svg>
+  </span>
+  <div class="grow">
+    <h1>列布局同步器</h1>
+    <span class="ver">v2.7.52</span>
+    <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+  </div>
+  <span class="pill pill-line" id="connPill"><span class="dot dot-muted"></span>检测中</span>
+</header>
+
+<main class="bd">
+
+  <div id="offPage" class="note note-warn hidden">
+    <span>当前标签页不是 Ads Manager。请先打开广告管理工具并进入任意账户。</span>
+  </div>
+
+  <div id="batchBanner" class="batch-banner hidden">
+    <span class="dot-pulse"></span>
+    <span class="grow" id="batchBannerText">批量任务进行中</span>
+    <span class="pill pill-line" id="batchBannerBtn">查看</span>
+  </div>
+
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">01</span>
+      <h3 class="grow">当前账户</h3>
+      <span class="pill pill-line mono" id="acct">—</span>
+      <button class="btn btn-sm btn-ghost" id="refresh" title="重新读取">
+        <svg viewBox="0 0 16 16" width="13" height="13"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 2.5V5h-2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="card-bd col gap-8">
+      <div id="curPreset" class="cur-preset">
+        <div class="empty-mini">正在读取当前布局…</div>
+      </div>
+      <div class="row gap-6">
+        <input class="input grow" id="tplName" placeholder="模板名称（默认取预设名）">
+        <button class="btn btn-primary" id="saveBtn" disabled>保存模板</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-no">02</span>
+      <h3 class="grow">模板库</h3>
+      <span class="pill pill-line" id="tplCount">0</span>
+      <button class="btn btn-sm btn-ghost" id="ioBtn" title="导入 / 导出 JSON">
+        <svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2v8m0 0L5 7m3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="card-bd">
+      <div id="tplList" class="tpl-list"></div>
+      <div id="tplEmpty" class="empty-mini">还没有模板。在当前账户点「保存模板」即可。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <button class="diag-toggle" id="diagToggle">
+      <span class="card-no">03</span>
+      <span class="grow">诊断</span>
+      <span class="pill pill-line" id="diagPill">正常</span>
+      <svg class="chev" viewBox="0 0 16 16" width="13" height="13"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="diag-body hidden" id="diagBody">
+      <div class="kv">
+        <span class="k">接口版本</span><span id="dVer">—</span>
+        <span class="k">令牌</span><span id="dToken">—</span>
+        <span class="k">账户</span><span id="dAcct">—</span>
+        <span class="k">最近操作</span><span id="dLast">—</span>
+      </div>
+      <div id="dErr" class="note note-err hidden mt-8"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="ft">
+  <span>模板只存本机 · 不上传</span>
+  <a href="#" id="helpLink">原理</a>
+</footer>
+
+<!-- 导入确认 -->
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <div class="modal-hd">
+      <h3 id="mTitle">导入前确认</h3>
+      <button class="btn btn-sm btn-ghost" id="mClose">
+        <svg viewBox="0 0 16 16" width="13" height="13"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-bd" id="mBody"></div>
+    <div class="modal-ft">
+      <button class="btn btn-danger hidden" id="mStop">停止</button>
+      <span class="grow"></span>
+      <button class="btn" id="mCancel">取消</button>
+      <button class="btn btn-primary" id="mOk">确认导入并刷新</button>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/js/module-02.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="popup.js?v=2"></script>
+</body>
+</html>

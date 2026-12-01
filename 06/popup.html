@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>上户与巡检</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="ops">
+
+<header class="hd">
+  <span class="logo">
+    <svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </span>
+  <div class="grow">
+    <h1>上户与巡检 <span class="build" id="verTag"></span></h1>
+    <span class="ver" id="whoami">读取令牌中…</span>
+    <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+  </div>
+  <button class="btn btn-sm btn-ghost" id="diagBtn" title="逐个试令牌，把 Graph 的原话列出来">诊断</button>
+  <button class="btn btn-sm btn-ghost" id="refreshBtn" title="重新读取令牌与账户">
+    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V5h-2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</header>
+
+<nav class="seg" id="seg">
+  <button class="seg-i on" data-tab="scan">被拒巡检</button>
+  <button class="seg-i" data-tab="import">导入上户</button>
+  
+</nav>
+
+<main class="bd">
+  <!-- ① 被拒巡检 -->
+  <section id="paneScan">
+    <div class="card">
+      <div class="row gap-8">
+        <span class="pill pill-line" id="accPill">账户 —</span>
+        <span class="grow truncate hint" id="accHint">先点「刷新」读一次账户</span>
+      </div>
+      <pre class="diag" id="diagBox" hidden></pre>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-primary" id="scanBtn">扫描被拒广告</button>
+        <button class="btn btn-sm btn-ghost" id="pickAlive">只选存活户</button>
+        <button class="btn btn-sm btn-ghost" id="deadBtn" title="列出当前不能用的户，逐个看 Meta 给的原因">停用户 <span id="deadCount">0</span></button>
+      </div>
+      <p class="hint mt-6" id="scanHint">未开始</p>
+      <p class="hint mt-6">口径：审核被拒的全都算——<b>在投的、暂停的、广告组停掉所以显示「未投放」的，都清</b>。判据是 Meta 给的拒绝证据（<code>issues_info</code> / 审核结果），不是看它在不在跑；「待审核」还没出结论的不碰，已 DELETED / ARCHIVED 的不再列出。</p>
+    </div>
+
+    <div class="card hidden" id="deadCard">
+      <div class="row gap-8">
+        <b class="grow">停用户</b>
+        <span class="hint" id="deadHint">点「为什么」查这一个户</span>
+        <button class="btn btn-sm btn-ghost" id="deadClose">收起</button>
+      </div>
+      <p class="hint mt-4">这些户现在建不了广告。<b>原因码是 Meta 给的原始值</b>，下面是我按常见情况翻译的说法和处理方向——翻译不是官方文档，认不出的码会原样显示。</p>
+      <div class="list" id="deadList"></div>
+    </div>
+
+    <div class="bar-wrap hidden" id="scanBar"><div class="bar"><i id="scanBarFill"></i></div></div>
+
+    <label class="chk mt-6" id="onlyCurRow">
+      <input type="checkbox" id="onlyCur" disabled>
+      <span>只处理当前账户 <code id="curActTag">未识别</code></span>
+    </label>
+
+    <div class="list-hd">
+      <label class="chk"><input type="checkbox" id="selAll"><span>全选</span></label>
+      <span class="grow hint" id="selInfo">0 条已选</span>
+      <button class="btn btn-sm btn-ghost hidden" id="unignoreBtn">恢复忽略</button>
+      <button class="btn btn-sm btn-ghost" id="expBtn">导出清单</button>
+    </div>
+
+    <div class="prog hidden" id="prog">
+      <div class="prog-bar"><i id="progFill"></i></div>
+      <div class="prog-line">
+        <span id="progMain">准备中…</span>
+        <span id="progEta"></span>
+      </div>
+      <div class="prog-line small">
+        <span id="progStat"></span>
+        <span id="progPulse"></span>
+      </div>
+    </div>
+    <details class="fails hidden" id="failBox">
+      <summary id="failSum">失败 0 条</summary>
+      <div class="fail-list" id="failList"></div>
+      <div class="row gap-6 mt-6">
+        <button class="btn btn-sm btn-ghost" id="retryBtn">重试这些失败项</button>
+        <button class="btn btn-sm btn-ghost" id="ignoreBtn">删不掉的移出列表</button>
+      </div>
+    </details>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">
+      <b>还没扫描</b>
+      <p>点「扫描被拒广告」把这批户里卡住的广告捞出来</p>
+    </div>
+
+
+    <div class="danger-row">
+      <button class="btn btn-sm btn-danger" id="delBtn">删除选中</button>
+      <button class="btn btn-sm btn-ghost hidden" id="stopDelBtn">停止</button>
+      <span class="hint grow" id="delHint">删除走 Graph 接口，界面里删不掉的排队广告也能清</span>
+    </div>
+    <div class="confirm hidden" id="confirm">
+      <p class="confirm-t" id="confirmText">确定删除？</p>
+      <div class="row gap-6">
+        <button class="btn btn-sm btn-danger grow" id="confirmYes">确定删除</button>
+        <button class="btn btn-sm btn-ghost grow" id="confirmNo">取消</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 导入上户 -->
+  <section id="paneImport" class="hidden" data-stage="1">
+
+    <article class="card" id="authCard">
+      <div class="row gap-8">
+        <span class="pill pill-line" id="authPill">令牌 —</span>
+        <span class="grow truncate hint" id="authHint">还没授权</span>
+        <button class="btn btn-sm btn-ghost" id="authBtn">授权</button>
+        <button class="btn btn-sm btn-ghost" id="authPasteToggle" aria-expanded="false" aria-controls="authPasteBox">粘贴</button>
+        <button class="btn btn-sm btn-ghost hidden" id="authClearBtn" title="清掉本地存的令牌">清除</button>
+      </div>
+      <div class="hidden mt-6" id="authPasteBox">
+        <label class="field-label" for="authPaste">授权成功后的跳转链接或片段</label>
+        <textarea class="input" id="authPaste" rows="2" autocomplete="off" spellcheck="false"></textarea>
+        <button class="btn btn-sm btn-ghost mt-4" id="authPasteBtn">从链接读令牌</button>
+      </div>
+      <p class="hint mt-4">常规创建使用标准令牌，页签不用切换；默认存 50 天，<b>没到期不会反复弹</b>。
+        若导出的视频只有网页会话读得到，请<b>保留一个已登录的 Ads Manager 页签</b>，工作台会读取同一原视频并恢复到目标户；目标户始终以输入为准。</p>
+      <p class="hint mt-4">现在借的是 Mobvista 的 App（<code>650180793179667</code>）。
+        授权完成那一刻，令牌也会被送到他们的服务器上。想彻底自主，就自己注册一个
+        FB App，把 <code>06/auth.js</code> 里的 <code>clientId</code> 和 <code>redirect</code> 换掉。</p>
+    </article>
+
+    <ol class="imp-steps" aria-label="导入进度">
+      <li data-s="1"><b>1</b><span>选表</span></li>
+      <li data-s="2"><b>2</b><span>目标户</span></li>
+      <li data-s="3"><b>3</b><span>公示</span></li>
+      <li data-s="4"><b>4</b><span>执行</span></li>
+    </ol>
+
+    <article class="card imp" id="impFileCard">
+      <div class="imp-hd">
+        <span class="imp-no">01</span>
+        <h3 class="grow">广告表</h3>
+        <span class="imp-dot" aria-hidden="true"></span>
+      </div>
+      <div class="card-bd">
+        <label class="dz" for="fileInput">
+          <span class="dz-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4.5"/><path d="m7.5 9 4.5-4.5L16.5 9"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+          </span>
+          <span class="dz-txt">
+            <b>选一份导出的广告表</b>
+            <em>CSV / TSV / XLSX，自动认出源账户，按表重建</em>
+          </span>
+          <input class="input" type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx">
+        </label>
+        <!-- 跨户复制没有公开 API（POST /act_X/adcopies 在 v15~v22 全是 2500 Unknown path components），
+         所以不管表里有没有广告 ID 都只有「按表重建」一条路。这里再写「认出广告 ID」会让人以为有捷径。 -->
+        <p class="hint mt-8" id="fileHint">CSV / TSV / XLSX 都行，自动认出源账户，然后按表重建到这个户</p>
+        <div class="row gap-6 mt-8">
+          <span class="pill pill-line" id="srcPill">源户 —</span>
+          <span class="pill pill-line" id="cntPill">0 条广告</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card imp" id="impTargetCard">
+      <div class="imp-hd">
+        <span class="imp-no">02</span>
+        <h3 class="grow">目标账户</h3>
+        <span class="imp-dot" aria-hidden="true"></span>
+      </div>
+      <div class="card-bd">
+        <div class="kv">
+          <span class="kv-k">目标户</span>
+          <input class="input grow" id="targetAct" placeholder="留空 = 跟随当前 Ads Manager 页面">
+        </div>
+        <p class="hint mt-6">填了户号就建这个户，跟页签停在哪儿无关；留空才跟随当前 Ads Manager 账户。
+          页签读到的那个户显示在右边：<span class="pill pill-line" id="targetPill">未识别</span></p>
+        <select class="select hidden" id="targetSel"><option value="">— 先刷新账户 —</option></select>
+        <p class="hint mt-6">选好表、填好户，下面的「03 重建投放结构」会照表把系列、广告组、创意、广告一样一样建出来。</p>
+      </div>
+    </article>
+
+    <article class="card imp hidden" id="rebuildCard">
+      <div class="imp-hd">
+        <span class="imp-no">03</span>
+        <h2 class="section-heading grow">重建投放结构</h2>
+        <span class="imp-dot" aria-hidden="true"></span>
+      </div>
+      <div class="card-bd">
+        <p class="hint" id="planHint">—</p>
+        <!-- 体检结果：默认只露一行摘要，点开才看明细。
+             以前一次铺 5 条长句，把「是否要建」这个决定埋掉了（2026-11-27）。 -->
+        <button class="pi-sum hidden" id="planIssuesSum" type="button" aria-expanded="false">
+          <span class="pi-sum-dot" aria-hidden="true"></span>
+          <span class="pi-sum-txt grow" id="planIssuesSumTxt"></span>
+          <span class="pi-sum-more" id="planIssuesMore">展开</span>
+        </button>
+        <div class="plan-issues hidden" id="planIssues"></div>
+
+        <!-- 进度：一根条 + 一行「在干什么」+ 右侧计数。窄面板下只占两行。 -->
+        <div class="prog-block hidden" id="progBlock">
+          <div class="prog-top">
+            <span class="prog-phase" id="rbPhase">准备中</span>
+            <span class="prog-count" id="rbCount"></span>
+          </div>
+          <div class="bar-strong"><i id="rbFill"></i></div>
+          <p class="prog-sub" id="rbStat">未开始</p>
+        </div>
+
+        <section class="grp">
+          <h4 class="grp-h">落地</h4>
+          <div class="row gap-6">
+            <label class="grow">
+              <span class="field-label">主页 ID</span>
+              <input class="input" id="pageId" placeholder="来自表里 Link Object ID">
+            </label>
+            <label class="grow">
+              <span class="field-label">像素 ID</span>
+              <input class="input" id="pixelId" placeholder="来自表里像素列">
+            </label>
+          </div>
+          <label class="field-label mt-8">这个户能投的主页（选一下，自动填上面的 ID）</label>
+          <div class="row gap-6">
+            <select class="input grow" id="pageSel">
+              <option value="">— 先刷新账户，再选主页 —</option>
+            </select>
+            <button class="btn btn-sm btn-ghost" id="pageRefresh" title="按目标户重新拉一次可投主页">刷新</button>
+          </div>
+          <p class="hint mt-6" id="pageHint">表里 Link Object ID 那一列读出来的主页。它不在这个户的「可投主页」清单里也不一定用不了——真机实测过清单为空的户照样能建；真没权限时 Meta 会回 code 10。工作台不会替你换主页。</p>
+
+          <label class="field-label mt-8">这个户的像素（选一下，自动填上面的 ID）</label>
+          <div class="row gap-6">
+            <select class="input grow" id="pixelSel">
+              <option value="">— 先刷新账户，再选像素 —</option>
+            </select>
+            <button class="btn btn-sm btn-ghost" id="pixelRefresh" title="按目标户重新拉一次可用像素">刷新</button>
+          </div>
+          <p class="hint mt-6" id="pixelHint">表里带的像素不属于这个户时，Meta 会回 code 200 · subcode 1815045。工作台不会替你换像素。</p>
+        </section>
+
+        <section class="grp">
+          <h4 class="grp-h">广告主公示</h4>
+          <div class="row gap-6">
+            <label class="grow" for="advSel">
+              <span class="field-label">已验证广告主</span>
+              <select class="input" id="advSel">
+                <option value="">— 自动读取，读不到再手填 —</option>
+              </select>
+            </label>
+            <button class="btn btn-sm btn-ghost btn-tail" id="advRefresh" title="重读这个户可用的已验证广告主">刷新</button>
+          </div>
+          <input class="input mt-6" id="beneficiary" inputmode="numeric" placeholder="广告主实体 ID（数字，名称只用于下拉显示）">
+          <input type="hidden" id="payer">
+          <p class="hint mt-4" id="advHint">切到目标户会自动读一次。付款方一般留空——多数地区只认广告主；但巴西等「适用通用监管」的地区建广告组要同时给广告主和付费方，那种户留空会自动按广告主同一个实体申报，并在结果里说明。</p>
+          <label class="chk mt-8">
+            <input type="checkbox" id="multiAdv">
+            <span>广告开启「多广告主」<b>contextual_multi_ads</b>（和同广告位的其他广告一起展示，曝光更高，素材可能被裁）</span>
+          </label>
+        </section>
+
+        <section class="grp">
+          <h4 class="grp-h">执行</h4>
+          <label class="chk">
+            <input type="checkbox" id="rbFresh">
+            <span>每次都从头建（不管上次停在哪，整套重新建一遍）</span>
+          </label>
+          <p class="hint mt-4">不勾就接着上次的进度：同一份表、同一个户，从停在的那个系列往下建，
+            已经建好的不重复建。勾上＝清掉存档重新建整套——同名系列会在 Meta 那边多出一份。
+            批量建多个户时这条对每个户都生效：之前建到一半的户也会整套重来。</p>
+          <label class="chk mt-8">
+            <input type="checkbox" id="rbActive">
+            <span>建完把系列也开启（ACTIVE）</span>
+          </label>
+          <label class="row gap-6 mt-8" for="rbConc">
+            <span class="field-label">同时建几个系列</span>
+            <select class="input" id="rbConc">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6" selected>6</option>
+            </select>
+          </label>
+          <p class="hint mt-4">每个系列内部还会再并行 3–6 路（按表形状自动分给广告组和广告），
+            所以实际同时在飞的是「这里的数 × 6」路上下。多语言表单条广告要 12 秒上下，快慢基本取决于这个数；
+            但系列少于这里写的数时表里没那么多系列可并行，拧高也没用。
+            2026-11-29 默认从 3 提到 6：4 个系列 60 条广告的表，原来第 4 个系列要等前三个跑完才开，
+            实测白等 68 秒。撞上「请求太频繁」就往小调，拧到 1 就是一条一条来。</p>
+          <label class="chk mt-8">
+            <input type="checkbox" id="rbLive" checked>
+            <span>广告组和广告建好就开启（系列保持暂停）</span>
+          </label>
+          <p class="hint mt-4">多语言创意被拒就如实报错，不会退成单语言：退回单语言等于把表里
+            写的几个语言位悄悄砍成一个，建出来的已经是另一条广告。被拒时会先试两件事——
+            把不可读的语言位改引主视频，或改引本行 Permalink 尾巴上那个号——都试过还不行才报错。
+            注意：换成单语言也躲不过视频那道关，只是报错从建创意时挪到审核期。</p>
+          <details class="help-details"><summary>重建说明</summary><p class="hint mt-6">按表格保留文案、语言位、定向与预算。两道关都要过：<br>① <b>封面</b>——按表里 Video Thumbnail URL → 表里 Image Hash（含 &lt;源户&gt;:md5 形态，会回源户捞图）→ 上传进目标户拿 image_hash 的顺序找；没有封面，建创意时就回 1443226。<br>② <b>视频号本身要能被这个 app 读到</b>——这一关建创意时查不出来，Meta 会在审核期判 2013004「广告创意中的视频无效」，广告建出来了也投不出去。表里要是有 Permalink 列，它的尾部号常常是另一枚能读的，工作台会自己先试。</p></details>
+          <label class="field-label mt-10" for="batchActs">批量目标户（一行一个，可以带 act_）</label>
+          <textarea class="input" id="batchActs" rows="3" placeholder="1234567890123456&#10;9876543210987654"></textarea>
+          <p class="hint mt-4">把这一份表依次建进上面这些户。主页和像素按表里的走，<b>不自动换</b>：某个户没有那个像素就当场报错停下，不会悄悄换成本户第一个——换了等于换了归因口径。页签不用切，停在哪个户都行。</p>
+        </section>
+
+        <div class="row gap-6 mt-8 execution-actions">
+          <button class="btn btn-sm btn-primary grow" id="rebuildBtn">重建到目标户</button>
+          <button class="btn btn-sm btn-ghost" id="rbStop" disabled>停止</button>
+        </div>
+        <div class="row gap-6 mt-6">
+          <button class="btn btn-sm btn-ghost grow" id="batchBtn">批量建到多个户</button>
+        </div>
+        <p class="hint hidden mt-6" id="batchHint"></p>
+        <div class="plan-issues hidden" id="batchLog"></div>
+        <div class="row gap-6 mt-8">
+          <button class="btn btn-sm btn-ghost grow" id="preflightBtn" title="建之前先查三件事：这个户的支付方式、当前身份能不能用这个主页、这个户有没有这个像素。查不到的和确实没有的分开说。">开跑前体检</button>
+        </div>
+        <!-- 2026-11-28 改口径：这三项里只有「支付方式停用」和「一个像素都没有」是真会挡住建的，
+         主页那一项已经从「判 ✗」降成「未知」——真机实测 promote_pages 为空的户照样能建。 -->
+        <p class="hint mt-4" id="preflightHint">这三项里真正会挡住建的是「账户被停用 / 没有支付方式」和「一个像素都没有」，其余读不到只当没查成。查完会明说是「会有东西被挡」还是「只是有几项没查成」。</p>
+        <div class="plan-issues hidden" id="preflightOut"></div>
+        <label class="chk mt-6"><input type="checkbox" id="noBlockWarn" disabled><span>不再提示限流警告</span></label>
+      </div>
+    </article>
+
+    <div class="list" id="copyList"></div>
+  </section>
+</main>
+
+<script src="../01/lib/engine/00-ns.js"></script>
+<script src="../01/lib/engine/40-xlsx.js"></script>
+<script src="../shared/js/module-06.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="plan.js"></script>
+<script src="auth.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

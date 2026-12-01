@@ -1,0 +1,32 @@
+# 依赖与构建产物
+node_modules/
+
+# 本地调试与临时文件
+.tmp/
+tmp/
+output/
+.backup/
+*.log
+*.bak
+*.bak[0-9]*
+*.orig
+*.old
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本机实测快照与截图（含真实账户痕迹，不入库）
+docs/live/
+docs/screenshots/
+docs/live-*.json
+
+# 本机调试端口缓存（which-port.mjs --save 写的，每台机器不一样）
+tools/.cdp-port
+
+# 个人全局配置
+CLAUDE.md
+.codex/

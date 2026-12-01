@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>批量绑卡</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="billing">
+
+<header class="hd">
+  <span class="logo">
+    <svg viewBox="0 0 24 24" width="17" height="17"><path d="M3 7h18M3 7v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V7M3 7l2-3h14l2 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 12h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </span>
+  <div class="grow">
+    <h1>批量绑卡</h1>
+    <span class="ver" id="whoami">等待账单页</span>
+    <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+  </div>
+  <button class="btn btn-sm btn-ghost" id="openBillingBtn" title="新开一个「账单与支付 → 账户」页并自动连上">打开账单页</button>
+  <button class="btn btn-sm btn-ghost" id="refreshBtn" title="重新连接账单页">
+    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V5h-2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</header>
+
+<main class="body">
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-no">01</span>
+      <h3 class="grow">要绑的户</h3>
+    </div>
+    <div class="card-bd">
+      <label class="field-label">一行一个：名称 + 编号</label>
+      <textarea class="input" id="accs" rows="4" spellcheck="false" placeholder="Avery Lim 190000000000084"></textarea>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-ghost" id="pickFromPage">从当前页读账户</button>
+        <label class="chk"><input type="checkbox" id="pickUnboundOnly" checked> 只读还没绑卡的</label>
+      </div>
+      <div class="row gap-6 mt-8">
+        <label class="field-label" for="perCard">每张卡最多绑</label>
+        <input class="input" id="perCard" type="number" min="1" max="20" step="1" value="1" style="width:64px">
+        <span class="hint grow">个户（1 = 一卡一户；卡不够时可以设成 2、3…）</span>
+      </div>
+      <div class="row gap-6 mt-8">
+        <span class="hint grow" id="cardHint">未开始</span>
+      </div>
+      <p class="hint mt-6">默认只读明确未绑卡的账户，未知账户不读入。等页面加载后重读，或打开该户详情页再读；关闭开关可读入当前页全部账户。此功能只读取页面，不翻页、不改付款方式。</p>
+      <p class="hint mt-6">持卡人姓名会随机填一个英文名；卡号 / 有效期 / 安全码用下面「卡信息」里填的。户和卡按粘贴顺序配：默认一卡一户，也能让一张卡绑多户——把上面「每张卡最多绑」改成 2、3 就行，前 N 个户用第 1 张卡，接着 N 个用第 2 张。停用户跳过，不占卡。</p>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-primary grow" id="bindBtn">开始绑卡</button>
+        <button class="btn btn-sm btn-ghost grow" id="bindOneBtn">只绑第一个</button>
+      </div>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-ghost grow" id="abortBtn" disabled>停止</button>
+        <button class="btn btn-sm btn-ghost grow" id="exportLogBtn" disabled>导出结果 CSV</button>
+      </div>
+      <p class="hint mt-6">先在「账单与支付 → 账户」这一页点「开始绑卡」。还没绑卡的户就在这一页点它那行的「添加支付方式」；已经绑过卡的户会先进它自己的详情页核对，再加卡。停用户跳过。</p>
+    </div>
+  </div>
+
+  <div class="list" id="bindLog"></div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-no">02</span>
+      <h3 class="grow">卡信息</h3>
+    </div>
+    <div class="card-bd">
+      <label class="field-label">卡台怎么给就怎么贴，不用改顺序</label>
+      <textarea class="input" id="cards" rows="5" spellcheck="false" autocomplete="off" placeholder="卡号: 5273...  有效期: 12/28  CVV: 096"></textarea>
+      <p class="hint mt-6">三种排版都认：一行带标签、一行裸写（卡号 有效期 安全码）、三行分开（卡号 / 安全码 / 有效期）。安全码写前写后都行。</p>
+      <p class="hint mt-6">卡号只存在这次侧边栏里：F5 刷新不丢，关掉侧边栏就跟着没了，不落地。绑完会把没用到的卡留在框里。</p>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-ghost grow" id="checkUsedBtn">对照已用卡</button>
+      </div>
+      <p class="hint mt-6" id="checkUsedInfo">对照这一页账单上已经出现的卡尾号：见过的从框里删掉，没见过的留下。只读页面，不绑卡、不改任何东西。</p>
+      <div id="leftWrap" class="hidden mt-8">
+        <label class="field-label" id="leftTitle">还剩 0 张卡没用</label>
+        <textarea class="input" id="leftCards" rows="4" spellcheck="false" autocomplete="off" readonly></textarea>
+        <div class="row gap-6 mt-6">
+          <button class="btn btn-sm btn-primary grow" id="copyLeftBtn">复制剩余卡</button>
+          <button class="btn btn-sm btn-ghost" id="hideLeftBtn">收起</button>
+        </div>
+      </div>
+      <div id="usedWrap" class="hidden mt-8">
+        <label class="field-label" id="usedTitle">已用 0 张卡</label>
+        <textarea class="input" id="usedCards" rows="4" spellcheck="false" autocomplete="off" readonly></textarea>
+        <div class="row gap-6 mt-6">
+          <button class="btn btn-sm btn-primary grow" id="copyUsedBtn">复制已用卡</button>
+          <button class="btn btn-sm btn-ghost" id="hideUsedBtn">收起</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-no">↔</span>
+      <h3 class="grow">户 ↔ 卡 配对</h3>
+      <span class="hint" id="pairCount">0 户 / 0 卡</span>
+    </div>
+    <div class="card-bd">
+      <div class="pairs" id="pairs">
+        <p class="hint">把上面的户和卡填进来，这里按顺序一一配对。</p>
+      </div>
+      <div class="row gap-6 mt-8">
+        <button class="btn btn-sm btn-ghost grow" id="clearDoneBtn" title="忘掉这一批里已经绑成功的户，让它们重新参与">清除已完成记录</button>
+        <button class="btn btn-sm btn-ghost grow" id="clearDraftBtn" title="清空户和卡两个输入框，并丢掉存下来的草稿">清空草稿</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-no">03</span>
+      <h3 class="grow">营业地点 / 货币 / 时区</h3>
+    </div>
+    <div class="card-bd">
+      <label class="field-label">第 1 步弹窗里填的</label>
+      <div class="grid-3 mt-6">
+        <select class="select" id="cardRegion" title="国家/地区">
+          <option value="中国香港" selected>中国香港</option>
+          <option value="中国台湾">中国台湾</option>
+          <option value="美国">美国</option>
+          <option value="英国">英国</option>
+          <option value="巴西">巴西</option>
+          <option value="新加坡">新加坡</option>
+          <option value="越南">越南</option>
+          <option value="泰国">泰国</option>
+        </select>
+        <select class="select" id="cardCurrency" title="货币">
+          <option value="美元" selected>美元 USD</option>
+          <option value="港币">港币 HKD</option>
+          <option value="新台币">新台币 TWD</option>
+          <option value="人民币">人民币 CNY</option>
+          <option value="巴西雷亚尔">巴西雷亚尔 BRL</option>
+          <option value="新加坡元">新加坡元 SGD</option>
+          <option value="越南盾">越南盾 VND</option>
+          <option value="泰铢">泰铢 THB</option>
+        </select>
+        <select class="select" id="cardTz" title="时区">
+          <option value="Asia/Kolkata" data-offset="+05:30" selected>新德里 +5.5</option>
+          <option value="America/Sao_Paulo" data-offset="-03:00">圣保罗 -3</option>
+          <option value="Asia/Singapore" data-offset="+08:00">新加坡 +8</option>
+          <option value="Asia/Karachi" data-offset="+05:00">卡拉奇 +5</option>
+        </select>
+      </div>
+      <label class="chk mt-8"><input type="checkbox" id="tzAll"> 不用预设，展示全部时区自己选</label>
+      <p class="hint mt-6">地区与货币保存后可能无法更改。地区、货币、时区三项都核对通过才继续；任一项没对上就停止当前账户。</p>
+    </div>
+  </div>
+
+</main>
+
+<script src="../shared/js/module-07.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

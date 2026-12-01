@@ -1,0 +1,176 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+}
+
+.panel-shell {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.panel-head {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 14px 0;
+  background: #14283f;
+  border-bottom: 1px solid #243d59;
+}
+
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #eef4fc;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.panel-brand img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+/* 署名贴在最右，跟标题同一行；侧边栏会被拖宽，所以让它靠右而不是紧跟标题 */
+.panel-brand .byline {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: #8fa8c4;
+  cursor: default;
+  user-select: none;
+}
+
+.panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: none;
+  margin: 0 -5px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.panel-tabs button {
+  min-width: 0;
+  height: 35px;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: #aebed1;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background .14s var(--ease), color .14s var(--ease), box-shadow .14s var(--ease);
+}
+
+.panel-tabs button:hover {
+  color: #fff;
+}
+
+.panel-tabs button.active {
+  background: transparent;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #80b1ff;
+}
+
+.panel-tabs button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring-strong);
+}
+
+.panel-frame-host {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* 导出器是 636px 宽的三栏页；侧边栏通常只有 400 上下，允许横向滚动 */
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+#panelFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
+}
+iframe[data-workspace-frame] { border: 0; width: 100%; height: 100%; background: var(--bg); }
+
+@media (min-width: 900px) {
+  .panel-shell { grid-template-columns: 184px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .panel-head { padding: 22px 13px; border-bottom: 0; border-right: 1px solid #243d59; }
+  /* 184px 的左栏塞不下「图标 + 产品名 + 署名」一整行 nowrap：
+     实测署名右边界到 x≈200，后半截被内容区盖掉。宽屏下改成上下两行，
+     产品名一行、署名一行——署名本来就不需要跟产品名挤在一起。 */
+  .panel-brand { margin: 0 6px 22px; font-size: 14px; flex-wrap: wrap; white-space: normal; }
+  .panel-brand .byline { margin-left: 0; flex-basis: 100%; padding-left: 31px; }
+  .panel-tabs { display: flex; flex-direction: column; flex: 0 0 auto; margin: 0; gap: 5px; }
+  .panel-tabs button { text-align: left; padding: 0 13px; height: 40px; font-size: 13px; border-radius: 6px; }
+  .panel-tabs button.active { background: #28517d; box-shadow: none; }
+}
+
+
+.panel-loading,
+.panel-error {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.panel-error strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.panel-error span {
+  color: var(--text-2);
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 399px) {
+  /* 只藏产品名，署名留着——窄的时候正是最需要看见是谁做的 */
+  .panel-brand > span:not(.byline) { display: none; }
+  .panel-tabs { max-width: none; }
+  .panel-tabs button { padding: 0 4px; font-size: 11.5px; }
+}

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>FB 广告跨账户导出器 · 工作台</title>
+<link rel="stylesheet" href="../shared/css/tokens.css">
+<link rel="stylesheet" href="workbench.css">
+<link rel="stylesheet" href="../shared/css/workspace.css">
+</head>
+<body data-workspace-module="exporter">
+
+<!-- ================= 顶栏 ================= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 9h16M8 13h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+    <div class="brand-txt">
+      <h1>FB 广告跨账户导出器</h1>
+      <span class="ver">v2.7.52 · 工作台</span>
+      <span class="byline" title="王老吉团队 · MIT License">王老吉团队</span>
+    </div>
+  </div>
+  <div class="tb-status" id="tbStatus">
+    <span class="pill pill-line"><span class="dot dot-muted"></span>等待文件</span>
+  </div>
+  <div class="tb-actions">
+    <button class="btn btn-sm btn-ghost" id="btnHelp">
+      <svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.3 6.2c0-.9.8-1.5 1.7-1.5.9 0 1.7.6 1.7 1.5 0 1.2-1.7 1.3-1.7 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.3" r=".75" fill="currentColor"/></svg>
+      使用说明
+    </button>
+  </div>
+</header>
+
+<!-- 窄屏（弹窗 400px）下三栏塞不下：改成一次只看一栏，按步骤切。
+     宽屏（侧边栏拖宽 / 新标签页打开）时这条隐藏，仍然三栏并排。 -->
+<div class="pane-switch" id="paneSwitch" role="tablist" aria-label="导出步骤">
+  <button type="button" data-pane="file" class="on" role="tab" aria-selected="true">① 文件 · 规则</button>
+  <button type="button" data-pane="table" role="tab" aria-selected="false">② 表格</button>
+  <button type="button" data-pane="export" role="tab" aria-selected="false">③ 导出</button>
+</div>
+
+<div class="shell">
+
+  <!-- ================= 左栏 ================= -->
+  <aside class="side" id="side">
+
+    <!-- 文件 -->
+    <section class="card sec">
+      <div class="card-hd">
+        <span class="card-no">01</span>
+        <h3>选择导出文件</h3>
+      </div>
+      <div class="card-bd col gap-10">
+        <div class="drop" id="drop">
+          <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx" multiple hidden>
+          <div class="drop-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 16V5m0 0L8 9m4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v2.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </div>
+          <b>拖入文件，或点击选择</b>
+          <span class="hint">支持 CSV / TSV / XLSX，可一次选多个文件自动合并</span>
+        </div>
+        <div id="fileList" class="file-list"></div>
+
+        <div class="field" id="modeField">
+          <label class="field-label">解析模式</label>
+          <div class="seg" id="modeSeg">
+            <button data-mode="std" class="on">标准解析</button>
+            <button data-mode="fix">修复导出</button>
+          </div>
+          <p class="hint" id="modeHint">普通单语言导出用标准解析；多语言（语言开关）导出报错时用修复导出。</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label">输出格式</label>
+          <select class="select" id="outFormat">
+            <option value="xlsx">Excel (.xlsx) · FB 官方导入格式</option>
+            <option value="csv">CSV（逗号，无 BOM）</option>
+            <option value="tsv">TSV（Tab，同 FB 原生）</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 清洗规则 -->
+    <section class="card sec">
+      <div class="card-hd">
+        <span class="card-no">02</span>
+        <h3>清洗规则</h3>
+        <span class="pill pill-line" id="ruleCount">0 列受影响</span>
+        <button class="btn btn-sm btn-ghost" id="ruleToggle" style="margin-left:auto">展开</button>
+      </div>
+      <div class="card-bd col gap-12 folded" id="ruleBody">
+
+        <div class="rule-locked">
+          <div class="row-between">
+            <div class="row gap-6">
+              <svg viewBox="0 0 16 16" width="13" height="13" style="color:var(--brand)"><rect x="3.2" y="7" width="9.6" height="6.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.6 7V5.4a2.4 2.4 0 0 1 4.8 0V7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              <b>对象标识符</b>
+            </div>
+            <span class="pill pill-brand">必清</span>
+          </div>
+          <div class="chips" id="requiredChips"></div>
+          <p class="hint">留空 = 在目标账户新建对象。这是跨账户导入不报错的根本。</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>清空账户级引用列</b>
+            <p class="hint">与 v1.8.0 一致，主页 / 像素 / 转化事件 / 受众等默认<b>保留</b>。默认只清三个对象 ID。<br>需要换户内对象时使用「跨户 ID 映射」；明确要删除这些设置时再开启此项。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optDefault"><span class="track"></span></span>
+        </label>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>清空素材引用列</b>
+            <p class="hint">Video ID / Image Hash / 缩略图等，默认保留。目标账户不能使用源素材时可勾选；清空后需补齐素材，文案不清。高级「素材引用」可强制覆盖此开关。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optMedia"><span class="track"></span></span>
+        </label>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>清空声明类列</b>
+            <p class="hint">Beneficiary / Payer 等地区性广告主声明。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optOptional"><span class="track"></span></span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>名称路径唯一化</b>
+            <p class="hint">默认开启，与 v1.8.0 一致。同名系列 / 广告组 / 广告自动加后缀，避免清 ID 后被 FB 官方导入器合并或报「数据不匹配」。<b>FB Path Key</b> 只供本插件重建识别层级，FB 官方导入器忽略它。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optUnique" checked><span class="track"></span></span>
+        </label>
+
+        <details class="rule-more">
+          <summary>更多选项（广告名 / 去重 / 目录）<span class="adv-fold-hint">少用</span></summary>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>广告名保持原名</b>
+            <p class="hint">不勾选时同组同名广告自动加序号（FB 官方导入的硬要求；本插件重建不看名字，只占位用）。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optKeepName"><span class="track"></span></span>
+        </label>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>行级去重</b>
+            <p class="hint">删除 Ad ID 相同且逐列完全一致的重复行，避免条数翻倍。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optDedupe" checked><span class="track"></span></span>
+        </label>
+
+        <label class="switch-row">
+          <div class="grow">
+            <b>目录广告产品集归一</b>
+            <p class="hint">默认关闭，保留各行原来的 Product Set ID。明确要把同组商品集统一为第一个值时再开启。</p>
+          </div>
+          <span class="switch"><input type="checkbox" id="optProductSet"><span class="track"></span></span>
+        </label>
+
+        <div class="field">
+          <label class="field-label">目录引用（Catalog ID / Product Set ID / Template URL）</label>
+          <select class="select" id="optCatalog">
+            <option value="auto">自动识别（推荐）· 是目录广告就留，普通广告清空</option>
+            <option value="drop">一律清空 · 这批肯定是普通广告</option>
+            <option value="keep">一律保留 · 这批肯定是目录广告</option>
+          </select>
+          <p class="hint">判断依据：目录列有多少行真有值。目录广告几乎每行都带 Product Set ID（p:xxxx）；普通广告只要残留一个有值，FB 就会把它建成目录广告，打开系列就看到「目录已开启」。</p>
+        </div>
+        </details>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label class="field-label">分批导出（防批量导入死户）</label>
+          <select class="select" id="batchMode">
+            <option value="off">关闭 · 导出单个文件</option>
+            <option value="campaign">按广告系列分批</option>
+            <option value="size">按数量分批</option>
+          </select>
+          <div class="row gap-6 hidden mt-8" id="batchSizeRow">
+            <span class="hint nowrap">每批</span>
+            <input class="input w-80" id="batchSize" type="number" min="1" max="200" value="10">
+            <span class="hint">条广告</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">改名后缀格式</label>
+          <select class="select" id="suffixStyle">
+            <option value="paren">括号 · 名称（2）</option>
+            <option value="underscore">下划线 · 名称_2</option>
+            <option value="dash">短横 · 名称-2</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 高级选项 -->
+    <section class="card sec">
+      <button class="adv-toggle" id="advToggle">
+        <div class="row gap-8">
+          <span class="card-no">03</span>
+          <h3>高级选项</h3>
+          <span class="pill pill-line">可选</span>
+        </div>
+        <svg class="chev" viewBox="0 0 16 16" width="14" height="14"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="adv-body hidden" id="advBody">
+        <p class="hint pad-x-14 pad-b-10">不展开 = 维持默认（仅清 3 个 ID + 名称唯一化）。这里只放多语言、链接、素材。</p>
+
+        <nav class="adv-nav" id="advNav">
+          <button class="adv-nav-i" data-jump="secLang">多语言</button>
+          <button class="adv-nav-i" data-jump="secLink">链接</button>
+          <button class="adv-nav-i" data-jump="secMedia">素材</button>
+        </nav>
+
+        <!-- 多语言：用得最多的先放最上面 -->
+        <div class="adv-sec" id="secLang">
+          <div class="adv-sec-hd">多语言随机化<span class="adv-tag">常用</span></div>
+          <label class="switch-row tight">
+            <span class="grow">每条广告换一组语言</span>
+            <span class="switch"><input type="checkbox" data-adv="langRandom"><span class="track"></span></span>
+          </label>
+          <p class="hint">同组里 8 条广告都带满同样的 10 个语言位 = 8 条抢同一批人。开启后每条广告整组换成语言池里的另一组，位顺序不变。</p>
+          <div class="field mt-6">
+            <label class="field-label">固定语言（整版保留原值）</label>
+            <div class="row gap-6">
+              <select class="select grow" id="langPin" data-adv="langPin"></select>
+              <button class="btn btn-sm btn-ghost" id="langReshuffle">重新洗牌</button>
+            </div>
+            <p class="hint">固定语言逐行识别，<b>链接、文案、图片/视频及封面保持导入原值</b>，替换规则和清列也保留这一版。原位在使用范围内时保留，超出范围时整版移到最后一个使用位。其余语言的投放链接与展示链接在同条广告内成对洗牌，素材按素材池和分配方式处理。<br>原本没有固定语言的广告跳过语言随机，其他功能仍按各自开关处理。</p>
+          </div>
+          <p class="hint" id="langInfo">未检测到语言位。</p>
+          <textarea id="langPool" hidden aria-hidden="true"></textarea>
+
+          <details class="adv-fold">
+            <summary>语言位文案（过审用）<span class="adv-fold-hint" id="copyFoldHint">关</span></summary>
+            <label class="switch-row tight mt-6">
+              <span class="grow">每个语言位换成通用文案</span>
+              <span class="switch"><input type="checkbox" data-adv="copyRandom"><span class="track"></span></span>
+            </label>
+            <p class="hint">把各语言位的<b>标题 + 正文 + 链接描述</b>换成与该广告内容无关的中性文案：审核看到的是这一版，跑量时按语种展示。<br>每个语言位取的是<b>该语言自己的</b>一段文案（不是同一句话翻译十遍），条与条之间不重复，正文是多句长文案（120-260 字），比一句话更像正常页面，过审更稳。</p>
+            <div class="field mt-6">
+              <label class="field-label">文案来源</label>
+              <select class="select" data-adv="copySource">
+                <option value="offline">内置通用文案库（离线，65 种语言）</option>
+                <option value="online">文案源网站（抓句子随机分给各语言位）</option>
+              </select>
+            </div>
+            <div class="field" id="copyApiFields">
+              <label class="field-label">文案源地址（一行一个）</label>
+              <textarea class="input grow" id="copyUrls" data-adv="copyUrls" rows="4" spellcheck="false"></textarea>
+              <div class="row gap-6 mt-6">
+                <button class="btn btn-sm" id="copyGen">抓取 / 刷新文案</button>
+                <button class="btn btn-sm btn-ghost" id="copyOpen" title="先在浏览器里看看这个地址到底出什么">打开源地址</button>
+                <span class="hint grow" id="copyInfo">还没生成文案。</span>
+              </div>
+              <p class="hint">支持任意返回 JSON 或 HTML 的地址：JSON 里抓 <code>hitokoto</code>/<code>text</code>/<code>content</code> 这类字段，HTML 就剥标签按句切。带链接、价格、数字、emoji、推销词的句子会被扔掉。地址里写 <code>{lang}</code> 就按语言分别抓（如 <code>https://example.com/api?lang={lang}</code>），否则所有语言位共用同一批句子。首次抓取会请求这些域名的访问权限。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="adv-sec" id="secLink">
+          <div class="adv-sec-hd">链接批量替换</div>
+          <div class="row gap-6 mt-6">
+            <button class="btn btn-sm btn-ghost" id="linkScan" title="扫一遍导入表里的链接列，把出现的域名列出来，点一下就能填成替换规则">读取表里的链接</button>
+            <span class="hint" id="linkScanHint"></span>
+          </div>
+          <div id="linkDomains" class="col gap-6 mt-6"></div>
+          <div id="linkPairs" class="col gap-6"></div>
+          <button class="btn btn-sm btn-ghost mt-6" id="addPair">+ 添加一组替换</button>
+        </div>
+
+        <div class="adv-sec" id="secMedia">
+          <details class="adv-fold">
+            <summary>素材与引用（引用方式 / 跨户 ID 映射）<span class="adv-fold-hint">少用</span></summary>
+            <div class="field mt-6">
+              <label class="field-label">素材引用</label>
+              <select class="select" data-adv="mediaRefs">
+                <option value="auto">跟随「清空素材引用列」（默认）</option>
+                <option value="keep">强制保留素材引用</option>
+                <option value="clear">清空素材引用</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">跨户 ID 映射</label>
+              <textarea class="input" id="mediaMap" rows="5" spellcheck="false"
+                placeholder="每行一条：源ID,目标ID&#10;素材 hash：a1b2c3d4e5f6,9f8e7d6c5b4a&#10;主页对象：o:1900000000000040,o:1111111111111111&#10;像素：tp:200000000000006,tp:2222222222222222&#10;IG 账号：x:39811000318548362,x:33333333333333333"></textarea>
+              <p class="hint">跨账户搬广告、目标户没有源户那些对象时填。素材 hash / 主页对象 ID / 像素 ID / 转化事件 / IG 账号 ID 都能填，每行「源ID,目标ID」，整格或逗号分段精确替换。<br>默认留空 = 不动。开启账户清理时，只保留明确映射的目标引用；同列未映射行及多值中的未映射部分仍清空。</p>
+            </div>
+            <div class="field">
+              <label class="switch-row" for="mediaRandom">
+                <div class="grow">
+                  <b>随机替换素材（仅多语言广告）</b>
+                  <p class="hint">默认关闭。手动开启后只处理非目录、至少两个有效语言位的广告；普通广告和目录广告始终保留原素材。载入素材池或素材库不会自动开启。</p>
+                </div>
+                <span class="switch"><input type="checkbox" id="mediaRandom" data-adv="mediaRandom"><span class="track"></span></span>
+              </label>
+              <div class="field mt-6">
+                <label class="field-label" for="mediaPresetSelect">素材库预设</label>
+                <select class="select" id="mediaPresetSelect"><option value="">— 选择素材库 —</option></select>
+                <input class="input mt-6" id="mediaPresetName" aria-label="素材库名称" placeholder="素材库名称">
+                <div class="row gap-6 mt-6" style="flex-wrap:wrap">
+                  <button class="btn btn-sm" id="mediaPresetApply" type="button">使用此库</button>
+                  <button class="btn btn-sm" id="mediaPresetSave" type="button">另存为新库</button>
+                  <button class="btn btn-sm" id="mediaPresetUpdate" type="button">用当前素材更新此库</button>
+                  <button class="btn btn-sm btn-ghost" id="mediaPresetDelete" type="button">删除此库</button>
+                </div>
+                <p class="hint mt-6" id="mediaLibraryHint" role="status" aria-live="polite">素材库保存本地快照，下次启动恢复池内容；仅开启「随机替换素材」后才参与分配。</p>
+                <details class="mt-6"><summary>查看当前素材编号</summary><pre id="mediaLibraryPreview" style="max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+              </div>
+              <textarea class="input" id="mediaPool" rows="4" spellcheck="false"
+                placeholder="每行一个：图片 Hash 或视频 ID；也接受「文件名,hash」这种两列&#10;a1b2c3d4e5f60718293a4b5c6d7e8f90&#10;120230000123456&#10;socks-01.jpg,9f8e7d6c5b4a39281706f5e4d3c2b1a0"></textarea>
+                            <div class="field mt-6">
+                <label class="field-label">素材来源</label>
+                <select class="input" id="mediaMode">
+                  <option value="capture" selected>A · 采集已打开的素材文件夹</option>
+                  <option value="list">B · 我的清单文件（一行一个 hash / ID，自己说了算）</option>
+                  <option value="bm">C · 整个 BM 素材库（拉全量，再按文件名筛）</option>
+                </select>
+              </div>
+
+              <div class="mt-6" id="mediaFillRow">
+                <label class="chk"><input type="checkbox" id="mediaOnlyEmpty" checked> 只补空白，不动已有素材</label>
+              </div>
+              <div id="mediaRowCapture">
+                <input class="input mt-6" id="mediaCaptureFolder" aria-label="采集文件夹编号" placeholder="文件夹编号或链接（可选，默认识别页面链接）">
+                <div class="row gap-6 mt-6">
+                  <button class="btn btn-sm" id="mediaCapture" type="button">用刚打开的文件夹</button>
+                </div>
+                <p class="hint mt-6" id="mediaCaptureHint">在 BM 打开具体文件夹，向下滚动加载后采集。只读取有明确文件夹归属的已加载素材。更新旧库前刷新目标文件夹并重新滚动加载，再采集和更新快照。</p>
+              </div>
+
+              <div id="mediaRowList" class="hidden">
+                <div class="row gap-6 mt-6">
+                  <button class="btn btn-sm" id="mediaPickDir" type="button">选素材文件夹 / 清单文件</button>
+                  <input type="file" id="mediaDir" webkitdirectory multiple hidden>
+                  <label class="chk"><input type="checkbox" id="mediaOnlyEmptyB" checked> 只补空白，不动已有素材</label>
+                </div>
+                <p class="hint mt-6" id="mediaListHint">选一个文件夹或 .txt/.csv/.json：里面的清单文本会读进上面的框（只读文字，不读图片字节）。清单每行一个 hash / 视频 ID，也接受「文件名,hash」。</p>
+              </div>
+
+              <div id="mediaRowBm" class="hidden">
+                <input class="input mt-6" id="mediaFolder" placeholder="BM 商用素材文件夹 编号或链接（1900000000000070）">
+                <div class="row gap-6 mt-6">
+                  <button class="btn btn-sm" id="mediaPull" type="button">从素材库拉取</button>
+                  <button class="btn btn-sm btn-ghost" id="mediaDiag" type="button">诊断</button>
+                </div>
+                <input class="input mt-6" id="mediaBiz" placeholder="BM 编号（可选：前面那条拉不到时用它兜底）">
+                <input class="input mt-6" id="mediaFilter" placeholder="只保留文件名含这些词的（逗号分隔，留空=整个 BM）">
+                <p class="hint mt-6" id="mediaPullHint">「从素材库拉取」走 Graph：先读文件夹里的图片 Hash / 视频 ID，读到就放进素材池。需要 Ads Manager 或 BM 那个标签页正开着（令牌在页面里）。</p>
+              </div>
+
+<p class="hint" id="mediaPoolHint">池：0 图 / 0 视频。按有效语言位分配，固定语言的整版素材保留。</p>
+<p class="note note-brand mt-6" id="mediaAssignHint" role="status" aria-live="polite">随机替换默认关闭，原素材保持不动。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 预设 -->
+    <section class="card sec">
+      <div class="card-hd">
+        <span class="card-no">04</span>
+        <h3>配置预设</h3>
+      </div>
+      <div class="card-bd col gap-8">
+        <select class="select" id="presetSelect">
+          <option value="">— 选择已保存的预设 —</option>
+        </select>
+        <div class="row gap-6">
+          <button class="btn btn-sm grow" id="presetSave">保存当前</button>
+          <button class="btn btn-sm" id="presetApply">套用</button>
+          <button class="btn btn-sm" id="presetDel" title="删除">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 5h10M6.5 5V3.6h3V5M5 5l.6 8h4.8L11 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="row gap-6">
+          <button class="btn btn-sm grow" id="presetExport">导出 JSON</button>
+          <button class="btn btn-sm grow" id="presetImport">导入 JSON</button>
+          <input type="file" id="presetFile" accept=".json" hidden>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ================= 中栏 ================= -->
+  <main class="main">
+    <div class="main-hd">
+      <div class="tabs" id="tabs">
+        <button data-tab="tree" class="on">广告树</button>
+        <button data-tab="table">数据表</button>
+        <button data-tab="diff">变更对比</button>
+        <button data-tab="report">处理报告</button>
+      </div>
+      <div class="row gap-8" id="treeTools">
+        <div class="search">
+          <svg viewBox="0 0 16 16" width="14" height="14"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input class="input" id="search" placeholder="搜索系列 / 广告组 / 广告名或 ID" disabled>
+          <button class="search-clear hidden" id="searchClear" title="清空搜索（Esc）" aria-label="清空搜索">×</button>
+        </div>
+        <label class="row gap-6 text-12">
+          <input type="checkbox" class="check" id="checkAll" checked disabled> 全选
+        </label>
+        <span class="pill pill-line num" id="selCount">0 / 0</span>
+      </div>
+      <div class="row gap-8 hidden" id="diffTools">
+        <label class="row gap-6 text-12">
+          <input type="checkbox" class="check" id="onlyChanged"> 只看有变化的行
+        </label>
+        <span class="pill pill-line num" id="diffCount">0 处变更</span>
+      </div>
+      <div class="row gap-8 hidden" id="tableTools">
+        <span class="hint nowrap">列视图</span>
+        <div class="seg" id="colViewSeg">
+          <button data-view="key" class="on">关键列</button>
+          <button data-view="all">全部列</button>
+        </div>
+        <span class="pill pill-line num" id="tableCount">0 行</span>
+      </div>
+    </div>
+
+    <div class="pane" id="paneTree">
+      <div class="vt-host" id="treeHost"></div>
+      <div class="empty" id="treeEmpty">
+        <span class="ico">
+          <svg viewBox="0 0 48 48" width="44" height="44"><rect x="8" y="9" width="32" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 17h32M15 24h18M15 30h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <h4>还没有加载文件</h4>
+        <p>把 Facebook 广告管理器导出的文件拖进来，这里会按「系列 → 广告组 → 广告」列出全部对象。</p>
+        <div class="empty-acts">
+          <button class="btn btn-primary" id="emptyPick">选择文件</button>
+          <button class="btn" id="emptyDemo">载入示例</button>
+        </div>
+        <p class="hint">第一次用？点「载入示例」走一遍，能看到每一步到底改了什么。</p>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="paneTable">
+      <div class="vt-host" id="tableHost"></div>
+      <div class="empty" id="tableEmpty">
+        <span class="ico"><svg viewBox="0 0 48 48" width="44" height="44"><rect x="7" y="10" width="34" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 18h34M7 26h34M18 10v28M30 10v28" stroke="currentColor" stroke-width="1.6"/></svg></span>
+        <h4>暂无数据</h4>
+        <p>加载文件后，这里显示原始表格（已按清洗规则高亮将被清空的单元格）。</p>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="paneDiff">
+      <div class="vt-host" id="diffHost"></div>
+      <div class="empty" id="diffEmpty">
+        <span class="ico"><svg viewBox="0 0 48 48" width="44" height="44"><path d="M12 14h10M12 24h16M12 34h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M32 30l4 4 6-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h4>暂无变更</h4>
+        <p>选中广告后，这里逐单元格对比「原始值 → 导出值」，只高亮真正改动的位置。</p>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="paneReport">
+      <div class="report" id="reportBody"></div>
+    </div>
+  </main>
+
+  <!-- ================= 右栏 ================= -->
+  <aside class="rail">
+
+    <section class="card sec">
+      <div class="card-hd"><span class="card-no">05</span><h3 class="grow">概览</h3><span class="pill pill-line" id="ovFiles">0 个文件</span></div>
+      <div class="card-bd">
+        <p class="hint rail-empty" id="ovEmpty">拖入文件后显示统计。</p>
+        <div class="stat-grid hidden" id="ovGrid">
+          <div class="stat"><span class="k">数据行</span><span class="v num" id="ovRows">—</span></div>
+          <div class="stat"><span class="k">列数</span><span class="v num" id="ovCols">—</span></div>
+          <div class="stat"><span class="k">广告系列</span><span class="v num" id="ovCampaigns">—</span></div>
+          <div class="stat"><span class="k">广告组</span><span class="v num" id="ovAdsets">—</span></div>
+          <div class="stat"><span class="k">广告</span><span class="v num" id="ovAds">—</span></div>
+          <div class="stat"><span class="k">已选</span><span class="v num" id="ovSel">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card sec">
+      <div class="card-hd">
+        <span class="card-no">06</span>
+        <h3 class="grow">导入自检</h3>
+        <div class="row gap-6">
+          <span class="pill pill-err hidden" id="cntErr">0 错误</span>
+          <span class="pill pill-warn hidden" id="cntWarn">0 警告</span>
+        </div>
+      </div>
+      <div class="card-bd">
+        <div class="issue-list" id="issueList">
+          <p class="hint">解析后自动模拟 FB 批量导入校验，提前暴露必报错的问题。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card sec export-card">
+      <div class="card-hd"><span class="card-no">07</span><h3 class="grow">导出</h3></div>
+      <div class="card-bd col gap-10">
+        <div class="field">
+          <label class="field-label">文件名</label>
+          <input class="input" id="outName" placeholder="clean_ads" value="clean_ads">
+        </div>
+        <div class="summary-line">
+          <span class="muted">将导出</span>
+          <b class="num" id="expRows">0</b>
+          <span class="muted">条广告</span>
+          <span class="grow"></span>
+          <span class="pill pill-line" id="expBatches">单文件</span>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" id="btnExport" disabled>
+          <svg viewBox="0 0 16 16" width="15" height="15"><path d="M8 3v8m0 0L5 8m3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          导出所选广告
+        </button>
+        <div class="row gap-6">
+          <button class="btn btn-sm grow" id="btnPreview" disabled title="逐单元格看改动，确认后再写盘">预览</button>
+          <button class="btn btn-sm grow" id="btnMedia" disabled title="导出所选广告的素材清单（文件名 / Hash / Video ID），去目标账户重新上传时对照用">素材清单</button>
+          <button class="btn btn-sm grow" id="btnReport" disabled title="生成 Markdown 处理报告">报告</button>
+        </div>
+        <div id="queue" class="queue"></div>
+      </div>
+    </section>
+
+  </aside>
+</div>
+
+<!-- 拖放遮罩 -->
+<div class="drop-overlay hidden" id="dropOverlay">
+  <div class="drop-overlay-in">
+    <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 16V5m0 0L8 9m4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v2.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <b>松开即可加载</b>
+    <span>CSV / TSV / XLSX</span>
+  </div>
+</div>
+
+<!-- 预览弹层 -->
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <div class="modal-hd">
+      <h3 id="modalTitle">导出前预览</h3>
+      <button class="btn btn-sm btn-ghost" id="modalClose">
+        <svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-bd" id="modalBody"></div>
+    <div class="modal-ft">
+      <button class="btn" id="modalCancel">返回修改</button>
+      <button class="btn btn-primary" id="modalOk">确认导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- engine 分片：顺序必须与 lib/engine/index.txt 一致（后者是唯一真源，check.mjs 会校验） -->
+<script src="lib/engine/00-ns.js"></script>
+<script src="lib/engine/10-codec.js"></script>
+<script src="lib/engine/20-parse.js"></script>
+<script src="lib/engine/30-repair.js"></script>
+<script src="lib/engine/40-xlsx.js"></script>
+<script src="lib/engine/50-media.js"></script>
+<script src="lib/engine/60-rename.js"></script>
+<script src="lib/engine/65-lang.js"></script>
+<script src="lib/engine/66-copy.js"></script>
+<script src="lib/engine/68-media.js"></script>
+<script src="lib/engine/70-io.js"></script>
+<script src="../shared/js/module-01.js"></script>
+<script src="../shared/js/dom.js"></script>
+<script src="../shared/js/format.js"></script>
+<script src="../shared/js/messaging.js"></script>
+<script src="../shared/js/ui.js"></script>
+<script src="workbench.js"></script>
+</body>
+</html>
