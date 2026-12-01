@@ -96,6 +96,8 @@ const IDS = [
   'confirmYes', 'paneScan', 'paneImport', 'fileInput', 'fileHint', 'srcPill', 'cntPill', 'pageId',
   'pixelId', 'beneficiary', 'payer', 'planHint', 'rebuildCard', 'rebuildBtn', 'batchBtn',
   'preflightBtn', 'rbStop', 'rbStat', 'advRefresh', 'advSel', 'pageRefresh', 'pageSel',
+  /* 2.7.53：本户没读到公示时露出来的跨户兜底按钮 */
+  'advWide',
   /* 2.7.33：像素也做成了「下拉 + 刷新」，和主页那组一样 */
   'pixelRefresh', 'pixelSel', 'pixelHint',
   'accHint',
@@ -582,6 +584,24 @@ T('[7i] 点选和拖放都走 handleImportFile，不许各写一套', function (
   has('[7i] dragover 一定要 preventDefault', SRC, "['dragenter', 'dragover'].forEach");
   has('[7i] 拖到区外也不让浏览器导航走', SRC, "document.addEventListener('dragover', (e) => e.preventDefault());");
   has('[7i] 落在面板别处也当导入', SRC, "document.addEventListener('drop', async (e) => {");
+});
+
+/* ---------- [7j] 找执行体只查一遍（源码守护） ----------
+   导入时 loadAdvertisers / loadPages / loadPixels 三条链各自都会 findWorker(true)，
+   而一次 findWorker(true) 要 chrome.tabs.query 三遍再串行 ping。实测 44 个标签页时
+   单次 1~8ms 不算致命，但三条同时开就是三倍，而且第二个还在路上时第一个的结果白扔。
+   所以拆成 findWorker（闸门，带单飞）+ findWorker0（真正去查）。 */
+T('[7j] 找执行体的单飞闸门', function () {
+  has('[7j] 拆出了真正去查的那段', SRC, 'async function findWorker0(');
+  has('[7j] 单飞变量在', SRC, 'let workerFinding = null;');
+  has('[7j] 在途时后来者复用同一个 Promise', SRC, 'if (workerFinding) return workerFinding;');
+  has('[7j] 结束后一定要清掉，否则失败会被永久缓存', SRC, 'workerFinding = null;');
+  ok('[7j] 清空写在 finally 里（成功失败都清）',
+    /try\s*\{\s*\n\s*return await workerFinding;\s*\n\s*\}\s*finally\s*\{\s*\n\s*workerFinding = null;/.test(SRC),
+    '没找到 try/finally 包裹');
+  ok('[7j] 已经有 id 且没 force 就直接用，不再查',
+    /if \(workerTabId && !force\) return workerTabId;/.test(SRC));
+  return Promise.resolve();
 });
 
 /* ---------- [8] 下拉与输入 ---------- */

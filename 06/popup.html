@@ -259,6 +259,11 @@
           <input class="input mt-6" id="beneficiary" inputmode="numeric" placeholder="广告主实体 ID（数字，名称只用于下拉显示）">
           <input type="hidden" id="payer">
           <p class="hint mt-4" id="advHint">切到目标户会自动读一次。付款方一般留空——多数地区只认广告主；但巴西等「适用通用监管」的地区建广告组要同时给广告主和付费方，那种户留空会自动按广告主同一个实体申报，并在结果里说明。</p>
+          <!-- 本户没读到公示时才露出来。跨户扫一遍要串行 3.3 秒（拉一次
+               me/adaccounts 再对前 5 个户各翻最多 10 页 adsets），所以默认不跑，
+               谁需要谁点。 -->
+          <button class="btn btn-sm btn-ghost hidden" id="advWide" type="button"
+                  title="到同一个登录身份下的其他户里找一遍已配置的公示（约几秒）">其他户找一次</button>
           <label class="chk mt-8">
             <input type="checkbox" id="multiAdv">
             <span>广告开启「多广告主」<b>contextual_multi_ads</b>（和同广告位的其他广告一起展示，曝光更高，素材可能被裁）</span>

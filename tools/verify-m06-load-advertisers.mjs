@@ -97,6 +97,7 @@ function boot(o) {
   const els = {
     advHint: mkEl('div'),
     advSel: mkEl('select'),
+    advWide: mkEl('button'),
     beneficiary: mkEl('input'),
     payer: mkEl('input'),
   };
@@ -341,7 +342,10 @@ chain.then(function () {
   /* ---------- 源码守护 ---------- */
   const guards = [
     ['过期的请求要早退', () => SRC.indexOf('if (request !== advRequest) return;') >= 0],
-    ['切户要重启一轮', () => SRC.indexOf('return loadAdvertisers();') >= 0],
+    ['切户要重启一轮', () => /return loadAdvertisers\(\{ wide: wide \}\);/.test(SRC)],
+    ['导入时默认不跨户扫（wide 要显式传）', () => /async function loadAdvertisers\(opts\)/.test(SRC)
+      && SRC.indexOf('const wide = !!(opts && opts.wide);') >= 0],
+    ['跨户兜底按钮默认藏着', () => /'advWide'\)\.classList\.toggle\('hidden', wide\)/.test(SRC)],
     ['ping 回来的 act_ 前缀要剥', () => /String\(page\.act \|\| ''\)\.replace\(\/\^act_\/, ''\)/.test(SRC)],
     ['返回的户不一致要拦', () => SRC.indexOf('返回的公示信息与目标账户不一致，请刷新。') >= 0],
     ['记忆只在两个输入框都空时才查', () => SRC.indexOf('else if (!b && !p) {') >= 0],

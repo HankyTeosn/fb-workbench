@@ -162,8 +162,22 @@ let importPlan = null;
   }
 
   /* ---------------- 与页面侧通信 ---------------- */
+  /* 一次导入会同时发起三条链（广告主 / 主页 / 像素），每条开头都 `findWorker(true)`。
+     三个 force 各扫一遍 44 个标签页 = 三倍的 tabs.query，谁也没比谁快，
+     只是把「找执行体」这件事做了三遍。这里让同一时刻只有一次在途查找，
+     后来者复用它——force 的语义是「别吃上次的结果」，不是「再查一遍」。 */
+  let workerFinding = null;
   async function findWorker(force, timeoutMs) {
     if (workerTabId && !force) return workerTabId;
+    if (workerFinding) return workerFinding;
+    workerFinding = findWorker0(timeoutMs);
+    try {
+      return await workerFinding;
+    } finally {
+      workerFinding = null;
+    }
+  }
+  async function findWorker0(timeoutMs) {
     const candidates = new Map();
     for (const pattern of WORKER_URLS) {
       const tabs = await chrome.tabs.query({ url: pattern });
@@ -1591,15 +1605,21 @@ let importPlan = null;
     } catch (e) { /* 记不住不影响主流程 */ }
   }
 
-  async function loadAdvertisers() {    const request = ++advRequest;
+  /* wide：要不要跨户兜底找公示（见 06/content.js 里 advertiserCandidates 源 3 的注释）。
+     默认 false —— 那条链要串行 3.3 秒，而 99% 的户本来就没配过公示，
+     换来 0 个候选。只有用户主动点「其他户找一次」才走。
+     导入时那三条链一律 false：等着的 3.3 秒全是白等。 */
+  async function loadAdvertisers(opts) {
+    const wide = !!(opts && opts.wide);
+    const request = ++advRequest;
     advBusy = true;
-    try { await loadAdvertisers0(request); } catch (e) {
+    try { await loadAdvertisers0(request, wide); } catch (e) {
       if (request === advRequest) $('advHint').textContent = '拉候选出错：' + ((e && e.message) || e);
     }
     finally { if (request === advRequest) advBusy = false; }
   }
 
-  async function loadAdvertisers0(request) {
+  async function loadAdvertisers0(request, wide) {
     const hint = $('advHint');
     const sel = $('advSel');
     await findWorker(true);
@@ -1612,7 +1632,7 @@ let importPlan = null;
       if (act !== currentAct) {
         currentAct = act;
         syncCurrentAct();
-        return loadAdvertisers();
+        return loadAdvertisers({ wide: wide });
       }
     }
     let target = targetAct();
@@ -1633,7 +1653,7 @@ let importPlan = null;
     sel.appendChild(opt('', '正在拉取…'));
     let r;
     try {
-      r = await call({ type: 'advertisers', actId: target });
+      r = await call({ type: 'advertisers', actId: target, wide: wide });
     } catch (e) {
       if (request !== advRequest || target !== targetAct()) return;
       sel.textContent = '';
@@ -1664,8 +1684,12 @@ let importPlan = null;
       hint.textContent = out.error || ('扫描 ' + (out.scanned || 0) + ' 个广告组，未找到可用公示 ID。'
         + '在目标户手动保存一组公示后刷新，或手填广告主的数字 ID。');
       if ((out.debug || []).length) hint.textContent += ' ' + out.debug.join('；');
+      /* 本户没读到、且这次没跨户找过，才把兜底按钮露出来。
+         已经跨户找过还没有，就没必要再给一次同样的机会。 */
+      $('advWide').classList.toggle('hidden', wide);
       return;
     }
+    $('advWide').classList.add('hidden');
     const b = $('beneficiary').value.trim();
     const p = $('payer').value.trim();
     const match = cands.find((c) => c.beneficiary === b && c.payer === p);
@@ -3473,6 +3497,10 @@ let importPlan = null;
       stopping.catch((e) => toast('停止请求失败：' + e.message, 'err', 6000));
     });
     $('advRefresh').addEventListener('click', loadAdvertisers);
+  $('advWide').addEventListener('click', function () {
+    $('advHint').textContent = '正在跨户找公示（最多 5 个户，约几秒）…';
+    loadAdvertisers({ wide: true });
+  });
     $('advSel').addEventListener('change', applyAdvertiserSelection);
     $('pageRefresh').addEventListener('click', loadPages);
     $('pageSel').addEventListener('change', function () {

@@ -161,7 +161,7 @@ HLS / DASH 的分段合并出来是 Blob，交给 `chrome.downloads` 前要
 源码就是发布物，没有构建步骤，所以自检是唯一的安全网。
 
 ```bash
-node tools/all.mjs        # 全量回归：196 个脚本串行跑，失败自动重试一次再汇总
+node tools/all.mjs        # 全量回归：195 个脚本串行跑，失败自动重试一次再汇总
 node tools/check.mjs      # 静态体检：引用完整性 / 语法 / 注册唯一 / 存储前缀 / CSP
 ```
 

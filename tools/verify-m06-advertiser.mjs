@@ -205,6 +205,8 @@ async function main() {
 
   console.log('[4] 源 3：同 BM 其他户配过的');
   {
+    /* 2.7.53 起源 3 要显式 wide 才跑：实测本户 42~202 个广告组里 0 个带公示，
+       串行扫 5 个户要 3.3 秒，而导入路径等的就是这个。 */
     const b = boot({
       api: async function () { return {}; },
       getAll: async function (p) {
@@ -219,10 +221,23 @@ async function main() {
         return [];
       },
     });
-    const r = await b.api.advertiserCandidates('1');
+    const r = await b.api.advertiserCandidates('1', { wide: true });
     check('[4] 别的户读到的也算候选', cands(r), [['777', '']]);
     has('[4] 提醒来源不是当前户', r.hints.join('\n'), '另一个户');
     has('[4] 源标记', r.sources.join(','), '同 BM 其他户已配置');
+  }
+  {
+    /* 默认（不传 wide）绝不能跑去扫别的户：这是导入速度的关键 */
+    const b = boot({
+      api: async function () { return {}; },
+      getAll: async function (p) {
+        if (p === 'act_1/adsets') return [];
+        if (p === 'me/adaccounts') return [{ id: 'act_2', account_id: '2', name: '别的户' }];
+        return [];
+      },
+    });
+    await b.api.advertiserCandidates('1');
+    ok('[4] 不传 wide 就不扫别的户', b.calls.getAll.filter((c) => c.path === 'me/adaccounts').length === 0);
   }
   {
     /* 本户读到「完整组合」时不该再去扫别的户 */
@@ -233,11 +248,11 @@ async function main() {
         return [];
       },
     });
-    await b.api.advertiserCandidates('1');
+    await b.api.advertiserCandidates('1', { wide: true });
     ok('[4] 本户有完整组合就不扫别的户', b.calls.getAll.filter((c) => c.path === 'me/adaccounts').length === 0);
   }
   {
-    /* 钉住现状：本户只有「仅广告主」时仍会去别的户找完整组合 ——
+    /* 钉住现状：本户只有「仅广告主」时，wide 下仍会去别的户找完整组合 ——
        因为组合候选在源 2 里加，单边候选要等到源 3 之后才加，
        所以「有没有候选」这一步看到的只有完整组合。 */
     const b = boot({
@@ -247,7 +262,7 @@ async function main() {
         return [];
       },
     });
-    await b.api.advertiserCandidates('1');
+    await b.api.advertiserCandidates('1', { wide: true });
     ok('[4] 钉住现状：只有单边时仍去扫别的户',
       b.calls.getAll.filter((c) => c.path === 'me/adaccounts').length === 1);
   }
@@ -263,7 +278,7 @@ async function main() {
         return [];
       },
     });
-    await b.api.advertiserCandidates('1');
+    await b.api.advertiserCandidates('1', { wide: true });
     const scanned = b.calls.getAll.filter((c) => /^act_\d+\/adsets$/.test(c.path) && c.path !== 'act_1/adsets');
     ok('[4] 最多扫 5 个户', scanned.length <= 5, '实际 ' + scanned.length);
     check('[4] 每个户最多读 10 页', scanned[0] && scanned[0].maxPages, 10);

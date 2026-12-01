@@ -2894,7 +2894,8 @@
      单边也支持，但**提交口径不同**：只填广告主时 identities() 会按同一实体把付款方
      一并申报（Meta 在「适用通用监管」的地区两个都要，只给广告主回 3858636，
      2026-11-29 实测）；只填付款方时仍只发付款方。 */
-  async function advertiserCandidates(act) {
+  async function advertiserCandidates(act, opts) {
+    opts = opts || {};
     const id = 'act_' + String(act || '').replace(/^act_/, '');
     const out = {
       actId: id, candidates: [], sources: [], error: '', debug: [], scanned: 0, partial: false,
@@ -3021,12 +3022,22 @@
     });
     /* 源 3：同一个登录身份下其他户配过的公示。
        验证过的广告主实体挂在 BM 上，不一定在当前这个户里露过面——用户说的
-       「个号名下巴西验证过的 BM」就是这种情况。只在本户一条都没读到时才扫，
-       而且最多扫 5 个户、每个户 100 条，避免每次打开面板都跑一遍。 */
-    if (!out.candidates.length && !out.error) {
+       「个号名下巴西验证过的 BM」就是这种情况。最多扫 5 个户、每个户 100 条。
+
+       **这一段默认不跑，要 wide 才跑。** 2026-12-02 实测：本户没有公示是常态
+       （42~202 个广告组里 0 个带公示），而源 3 每次都要先拉一次 me/adaccounts，
+       再对前 5 个户各翻最多 10 页 adsets —— 串行 3.3 秒，换回来的是 0 个候选。
+       导入时那三条链里它是最重的一条，用户感知到的「导入慢」有一半来自这里。
+       真正需要跨户兜底的人（公示配在别的户里）会自己点「其他户找一次」，
+       不该让 99% 的人陪跑。
+
+       代价写清楚：从别的户读到的广告主只是「这个 BM 下验证过」，
+       不代表在目标户能用。所以候选会带提示，且这条链不参与 rank 0/1。 */
+    let pool = [];
+    if (opts.wide && !out.candidates.length && !out.error) {
       try {
         const others = await getAll('me/adaccounts', { fields: 'id,account_id,name', limit: 50 }, 10);
-        const pool = (others || []).map(function (a) {
+        pool = (others || []).map(function (a) {
           const oid = 'act_' + String(a && (a.account_id || String(a.id || '').replace(/^act_/, '')) || '');
           return { id: oid, name: (a && a.name) || '' };
         }).filter(function (a) { return /^act_\d+$/.test(a.id) && a.id !== id; }).slice(0, 5);
@@ -3067,7 +3078,10 @@
 
     if (!out.candidates.length && !out.error) {
       out.error = '这个户里没读到任何已配置的广告主：要么户里还没有配过广告主信息公示，要么当前令牌读不到。' +
-        '可以手填实体 ID，或先在 Ads Manager 里给任意一条广告组配一次公示再刷新。';
+        (opts.wide
+          ? '（已经跨 ' + pool.length + ' 个户找过，也没找到。）'
+          : '可以手填实体 ID，或先在 Ads Manager 里给任意一条广告组配一次公示再刷新；'
+            + '如果确定别的户里配过，点「其他户找一次」。');
     }
 
     /* 名称只是标签；不能用名称覆盖提交值。少量并发，解析失败也不影响组合。 */
@@ -6680,7 +6694,7 @@ const r = await api(path, { method: 'POST', body, runId: opts.runId, timeout: 18
     case 'clearStop':
       if (msg.runId) { await rebuildCoord({ type: 'rebuildClear', runId: msg.runId }); blockedRuns.delete(msg.runId); }
       rebuildStop = false; return { stopped: false };
-    case 'advertisers': return { result: await advertiserCandidates(msg.actId) };
+    case 'advertisers': return { result: await advertiserCandidates(msg.actId, { wide: !!msg.wide }) };
     /* 建广告前先看这个户有没有支付方式：没有就别白跑 56 条 */
     case 'billing': return { result: await billingState(msg.actId) };
     case 'accDetail': return { result: await accDetail(msg.actId) };
