@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FB 全能工作台",
-  "version": "2.7.55",
+  "version": "2.7.56",
   "description": "广告表跨账户清洗导出、Ads Manager 列布局同步、素材批量下载、通用视频下载、标签内存管家，以及把整份广告表复制到多个广告户（上户与巡检）。全部本地处理。",
   "author": "王老吉团队",
   "homepage_url": "https://github.com/HankyTeosn/fb-workbench",

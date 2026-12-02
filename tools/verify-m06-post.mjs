@@ -31,13 +31,45 @@ const ads = p => p.campaigns.flatMap(c => c.adsets.flatMap(s => s.ads));
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('  ✓ ' + name); }
 
-test('Story ID 与 Video ID 同号时保留帖子，按 Permalink 补全真实归属', () => {
+/* 2026-12-03 改口径：Story ID 与 Video ID 同号 = 「用主页发一条视频帖」，
+   不是引用已有帖子。旧行为是当帖子、并从 Permalink 抠 owner 去拼 object_story_id，
+   结果主页被顶成 Permalink 里那个号（真机 30/30 行全这样，那个号根本读不到，
+   整轮停在「主页读不到」建出 0 条），而表里 Link Object ID 明明是自己有权限的主页。
+   现在的行为：退回 video，主页用本行 Link Object ID，让 Meta 在目标主页下新发帖。 */
+test('Story ID 与 Video ID 同号时不当作帖子，按视频素材建、主页用 Link Object ID', () => {
   const p = plan([{ 'Story ID': 's:1900000000000091', 'Video ID': 'v:1900000000000091',
     Permalink: 'https://www.facebook.com/61578663824427/videos/1900000000000091',
     'Link Object ID': 'o:1900000000000004' }]);
-  assert.equal(ads(p)[0].kind, 'post');
-  assert.equal(ads(p)[0].postId, '61578663824427_1900000000000091');
-  assert.equal(ads(p)[0].postOwner, '61578663824427');
+  const ad = ads(p)[0];
+  assert.equal(ad.kind, 'video');
+  assert.equal(ad.postId, '', '同号不该再拼 object_story_id');
+  assert.equal(ad.postOwner, '');
+  assert.equal(ad.videoId, '1900000000000091');
+  assert.equal(ad.pageId, '1900000000000004', '主页要取 Link Object ID，不能取 Permalink 的 owner');
+  assert.equal(p.defaults.pageId, '1900000000000004', '整表默认主页也不该被 Permalink 顶掉');
+  assert.equal(p.warnings.filter(w => /「Story ID」和「Video ID」是同一个号/.test(w)).length, 1,
+    '要说清为什么按视频建：' + JSON.stringify(p.warnings));
+});
+/* 面板填了主页时，同号行走 video 之后主页就用面板那个，不再看 Link Object ID。 */
+test('同号走 video 时面板主页优先于 Link Object ID', () => {
+  const ad = ads(plan([{ 'Story ID': 's:1900000000000091', 'Video ID': 'v:1900000000000091',
+    'Link Object ID': 'o:1900000000000004' }], { pageId: '888888' }))[0];
+  assert.equal(ad.kind, 'video');
+  assert.equal(ad.pageId, '888888');
+});
+/* 反过来也要守：两个号不一样时，帖子身份必须原样保留，别被这条新规则误伤。 */
+test('Story ID 与 Video ID 不同号时照旧当帖子', () => {
+  const ad = ads(plan([{ 'Story ID': 's:1900000000000091', 'Video ID': 'v:1900000000000077',
+    'Link Object ID': 'o:1900000000000004' }]))[0];
+  assert.equal(ad.kind, 'post');
+  assert.equal(ad.postId, '1900000000000004_1900000000000091');
+});
+/* 只写了 Video ID、Story ID 空的行本来就是 video，不能被同号判断拦下来。 */
+test('Story ID 为空时不受同号规则影响', () => {
+  const ad = ads(plan([{ 'Video ID': 'v:1900000000000091',
+    'Link Object ID': 'o:1900000000000004' }]))[0];
+  assert.equal(ad.kind, 'video');
+  assert.equal(ad.pageId, '1900000000000004');
 });
 
 const permalinkOwner = new Function(sliceFn('permalinkOwner') + '\nreturn permalinkOwner;')();

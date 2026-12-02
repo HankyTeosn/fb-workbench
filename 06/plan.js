@@ -1186,6 +1186,25 @@
         postId = postRef(cell(row, idx, 'Story ID'));
         postSrc = postId ? 'Story ID' : '';
       }
+      /* 视频帖广告的导出形态：Story ID 和 Video ID 是同一个号。
+         表里 30 行全是 s:1420369536842726 / v:1420369536842726，Creative Type 写
+         Video Page Post Ad —— 这不是「引用一条现成的帖子」，而是「用主页发一条
+         视频帖，再拿它当广告」，帖子号压根还没生成，导出只能先填视频号占位。
+         当帖子用时：postOwner 只能从 Permalink 抠（数字跟 Link Object ID 不是一个），
+         于是 pageId 被顶成 Permalink 里那个号，而这个号往往读不到 ——
+         整轮 0/30 停在「主页读不到」，可表里 Link Object ID 明明是自己的主页。
+         所以同号就退回 video：把 Video ID 当素材，主页用本行自己的 Link Object ID，
+         由 Meta 在目标主页下新建帖子。代价是接不上原帖的互动数据——
+         但原帖本来就不存在，谈不上丢。 */
+      if (postId && adVideo && postId === adVideo) {
+        warnOnce('video-as-post:' + postSrc,
+          '表里「' + postSrc + '」和「Video ID」是同一个号（' + adVideo + '）：'
+          + '这类行是「用主页发一条视频帖」，不是引用已有帖子，'
+          + '所以按视频素材建（主页取「Link Object ID」或面板里填的那个），'
+          + '由 Facebook 在目标主页下新发一条帖子。');
+        postId = '';
+        postSrc = '';
+      }
       /* Post ID > Object Story ID > Story ID，三列都可能只给帖子段。
          Meta 的 object_story_id 要 <主页号>_<帖子号> 全形，只有后段建不出来：
            · 完整引用（自带下划线）——最可信，owner 直接取它的，任何来源都不许覆盖；
