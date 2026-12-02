@@ -396,43 +396,58 @@ const guards = [
 ];
 for (const [name, cond] of guards) ok('[11] ' + name, cond);
 
-/* ---------- [12] 单语言视频的显示链接 ----------
-   视频创意里「显示链接」只有一个位置：video_data.link_description。
-   实测（2026-11-27，act_900000000000006 逐个试）video_data 不认
-   caption / link_caption / caption_url / display_link，只有 link_description 收。
-   两个来源列必须挤进同一个字段，于是两种表各错一边：
-     只有 Display Link 的表（w3）→ 以前整条丢，Meta 后台显示链接空着；
-     Link Description 是长正文的表（ml）→ 以前把一整段正文当显示链接发。
-   这一段把五种组合都钉住，别再改回去。 */
-console.log('[12] 单语言视频的显示链接（Display Link 优先，长正文不当链接）');
+/* ---------- [12] 单语言视频：显示链接与描述是两个字段 ----------
+   2026-12-02 更正。以前这里把「显示链接」写进 video_data.link_description，
+   依据是 2026-11-27 观察到手建的广告 60/60 都把这个字段填成网址。
+   那次观察只说明 Meta 自家 UI 的写入习惯，不代表字段语义——
+   Meta 官方对 video_data.link_description 的定义是
+   "Link description of the video. Overwrites the description in the video post on Facebook"，
+   它是**描述**。于是每条视频广告的描述栏里都被塞了一个网址（用户当场看到的症状）。
+
+   现在两列各归各的：
+     Display Link      → call_to_action.value.link_caption（原生界面「显示链接」读的就是它）
+     Link Description  → video_data.link_description（但像网址的不发、太长的不发）
+   这一段把六种组合都钉住，别再改回去。 */
+console.log('[12] 视频创意的显示链接与描述各归各的');
 {
   const AD2 = { videoId: '100', link: 'https://example.test', thumbHashes: { 100: 'h1' }, cta: 'DOWNLOAD' };
   function oss(one) {
     const out = api.singleCreative(AD2, '777', one, '');
     return JSON.parse(out.object_story_spec).video_data;
   }
+  const capOf = (v) => (v.call_to_action && v.call_to_action.value && v.call_to_action.value.link_caption) || '';
 
-  check('[12] 只有 Display Link 时发得出去（w3 那种表）',
-    oss({ body: 'b', title: 't', displayLink: 'netflix.com', description: '' }).link_description, 'netflix.com');
+  const onlyDl = oss({ body: 'b', title: 't', displayLink: 'netflix.com', description: '' });
+  check('[12] 只有 Display Link 时进 link_caption', capOf(onlyDl), 'netflix.com');
+  ok('[12] 只有 Display Link 时不往描述栏里写地址',
+    !('link_description' in onlyDl), onlyDl);
 
-  check('[12] 两列都是链接时 Display Link 优先（b2n 那种表）',
-    oss({ body: 'b', displayLink: 'play.google.com/store', description: 'play.google.com/store' }).link_description,
-    'play.google.com/store');
+  const bothSame = oss({ body: 'b', displayLink: 'play.google.com/store', description: 'play.google.com/store' });
+  check('[12] 两列同值时 link_caption 照写', capOf(bothSame), 'play.google.com/store');
+  ok('[12] 两列同值时不重复写进描述栏', !('link_description' in bothSame), bothSame);
 
-  /* ml 那种表：Link Description 是一整段拉脱维亚语正文 */
-  const longText = 'Šis ir ļoti garš apraksts ar daudz vārdiem un atstarpēm, kas nav saite.';
-  check('[12] Description 是长正文时用 Display Link（ml 那种表）',
-    oss({ body: 'b', displayLink: '4399.com', description: longText }).link_description, '4399.com');
+  const bothDiff = oss({ body: 'b', displayLink: '4399.com', description: '限时下载，点开就送' });
+  check('[12] 显示链接与描述不同时，显示链接进 link_caption', capOf(bothDiff), '4399.com');
+  check('[12] 描述进 link_description（它本来就是描述）', bothDiff.link_description, '限时下载，点开就送');
 
-  ok('[12] 只有长正文、没有 Display Link 时不发（正文不当链接）',
-    !('link_description' in oss({ body: 'b', displayLink: '', description: longText })),
-    oss({ body: 'b', displayLink: '', description: longText }));
+  const descOnly = oss({ body: 'b', displayLink: '', description: '新一代小游戏，免安装' });
+  ok('[12] 没有 Display Link 时 link_caption 不写（写空串会顶掉 Meta 默认）',
+    !capOf(descOnly), JSON.stringify(descOnly));
+  check('[12] 描述照样发', descOnly.link_description, '新一代小游戏，免安装');
 
-  ok('[12] 两列都空时不发这个字段',
-    !('link_description' in oss({ body: 'b', displayLink: '', description: '' })));
+  const descUrl = oss({ body: 'b', displayLink: '', description: 'https://evil.test/x' });
+  ok('[12] Link Description 列里塞的是网址时不进描述栏',
+    !('link_description' in descUrl), descUrl);
 
-  ok('[12] 不带点的一段短词也不算链接',
-    !('link_description' in oss({ body: 'b', displayLink: '', description: '限时优惠' })));
+  const descTooLong = oss({ body: 'b', displayLink: '', description: '啊'.repeat(220) });
+  ok('[12] 描述过长不发（那是正文，不是描述）', !('link_description' in descTooLong));
+
+  const empty = oss({ body: 'b', displayLink: '', description: '' });
+  ok('[12] 两列都空时两个字段都不发',
+    !('link_description' in empty) && !capOf(empty));
+
+  const noSlashDot = oss({ body: 'b', displayLink: '', description: '限时优惠' });
+  check('[12] 不带点也不带斜杠的短词当描述发', noSlashDot.link_description, '限时优惠');
 
   check('[12] 图片广告的显示链接还是走 caption（这条没改）',
     JSON.parse(api.singleCreative({ link: 'https://e.test', imageHash: 'ih' }, '777',
@@ -440,29 +455,29 @@ console.log('[12] 单语言视频的显示链接（Display Link 优先，长正�
     'shown.test');
 }
 
-/* ---------- [13] 显示链接的源码守护 ---------- */
-console.log('[13] 显示链接的源码守护');
+/* ---------- [13] 显示链接与描述的源码守护 ---------- */
+console.log('[13] 显示链接与描述的源码守护');
 {
   const at = SRC.indexOf('function singleCreative(');
   const body = SRC.slice(at, SRC.indexOf('\n  function multiCreative('));
-  ok('[13] 视频分支里写的是 link_description', /data\.link_description = shown;/.test(body));
   /* 图片分支还在发 caption（那侧 Meta 认这个名字），所以只能盯**视频那段**：
-     从 `if (videoId) {` 到 `} else {` 之间不许出现裸 caption 键。
-     2026-11-29 起视频段多了 `link_caption`（真机探针 + 原生选择器证明「显示链接」
-     读的就是 creative.call_to_action.value.link_caption），它不是 caption，
-     所以判定改成「没有 `data.caption =`，且确实写了 cta.value.link_caption」。 */
+     从 `if (videoId) {` 到 `} else {` 之间不许出现裸 caption 键。 */
   const vAt = body.indexOf('if (videoId) {');
   const vEnd = body.indexOf('} else {', vAt);
   const vSeg = vAt >= 0 && vEnd > vAt ? body.slice(vAt, vEnd) : '';
-  /* 注释里会写到 caption（解释 video_data 为什么不认它），先剥掉注释再判代码。 */
+  /* 注释里会写到 caption / link_description（解释为什么不那么用），先剥掉注释再判代码。 */
   const vCode = vSeg.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   ok('[13] 视频分支没有把 caption 当显示链接使',
     vCode.length > 0 && vCode.indexOf('data.caption') < 0, vCode.slice(-160));
-  ok('[13] 视频分支把显示链接写进 cta.value.link_caption（原生界面读的就是这里）',
-    /value: Object\.assign\(\{\}, cta\.value, \{ link_caption: shown \}\)/.test(vCode), vCode.slice(-200));
-  ok('[13] Display Link 优先于 Link Description', /const shown = dl \|\| \(looksLikeLink \? desc : ''\);/.test(body));
-  ok('[13] 长正文有个门槛（长度 + 无空格 + 带点）',
-    /desc\.length <= 120 && desc\.indexOf\(' '\) < 0 && desc\.indexOf\('\.'\) > 0/.test(body));
+  ok('[13] 显示链接写进 cta.value.link_caption（原生界面读的就是这里）',
+    /value: Object\.assign\(\{\}, cta\.value, \{ link_caption: dl \}\)/.test(vCode), vCode.slice(-200));
+  ok('[13] link_description 只装描述，不再装显示链接',
+    /data\.link_description = desc;/.test(vCode) && !/data\.link_description = dl;/.test(vCode),
+    vCode.slice(-300));
+  ok('[13] 描述是网址时不发（同值 / 带斜杠点 / 无空格都算网址）',
+    /const looksLikeLink = !!desc && \(/.test(body) && /desc === dl/.test(body));
+  ok('[13] 描述有长度上限',
+    /const DESC_MAX = \d+;/.test(body) && /desc\.length <= DESC_MAX/.test(body));
   ok('[13] 图片分支仍然发 caption', /if \(l\.displayLink\) data\.caption = l\.displayLink;/.test(body));
 }
 

@@ -264,9 +264,13 @@
                谁需要谁点。 -->
           <button class="btn btn-sm btn-ghost hidden" id="advWide" type="button"
                   title="到同一个登录身份下的其他户里找一遍已配置的公示（约几秒）">其他户找一次</button>
+          <!-- 不勾 = 明确写 OPT_OUT。以前不勾等于「不发这个字段」，而 Meta 2024-08-19
+               起不传就默认纳入——开关勾不勾一个样。现在不勾就是关。
+               但要把话说全：OPT_OUT 只是「声明不参与」，Meta 仍可能把几条结构一样的
+               广告展示在同一个位置；这里能保证的是「我们不再主动要求参与」。 -->
           <label class="chk mt-8">
             <input type="checkbox" id="multiAdv">
-            <span>广告开启「多广告主」<b>contextual_multi_ads</b>（和同广告位的其他广告一起展示，曝光更高，素材可能被裁）</span>
+            <span>广告开启「多广告主」<b>contextual_multi_ads</b>（和同广告位的其他广告一起展示，曝光更高，素材可能被裁）· 不勾就是明确关掉</span>
           </label>
         </section>
 

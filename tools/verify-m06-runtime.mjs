@@ -766,10 +766,16 @@ console.log('[9d] 多语言创意内联进 POST /ads：不需要 IG，也不降�
 }
 
 /* 2.7.20：多语言是内联创意，不走 createCreative，所以那些档位补的 contextual_multi_ads 到不了它。
-   2026-11-27 实测：内联 body 顶层带 {"enroll_status":"OPT_IN"} → 200，回读原样保留。 */
-ok('[9d] 内联创意也要补多广告主开关', SRC.indexOf('if (inlineCreative && typeof opts.multiAdvertiser === \'boolean\')') >= 0);
+   2026-11-27 实测：内联 body 顶层带 {"enroll_status":"OPT_IN"} → 200，回读原样保留。
+   2026-12-02 改口径：**恒写**，不再只在传了 boolean 时写。
+   不传 = Meta 默认纳入多广告主，于是「面板没勾」等于「没说话」，
+   开关形同虚设。现在没勾就是 OPT_OUT。 */
+ok('[9d] 内联创意无条件补多广告主开关（不传也要写成 OPT_OUT）',
+  SRC.indexOf('if (inlineCreative) {') >= 0
+  && SRC.indexOf("if (inlineCreative && typeof opts.multiAdvertiser === 'boolean')") < 0);
 ok('[9d] 补的时候复制一份别改原 body', SRC.indexOf('const withFlag = {};') >= 0 && SRC.indexOf('inlineCreative = withFlag;') >= 0);
-ok('[9d] OPT_IN 与 OPT_OUT 两种状态都写', SRC.indexOf("enroll_status: opts.multiAdvertiser ? 'OPT_IN' : 'OPT_OUT'") >= 0);
+ok('[9d] OPT_IN 与 OPT_OUT 两种状态都写', SRC.indexOf("enroll_status: on ? 'OPT_IN' : 'OPT_OUT'") >= 0);
+ok('[9d] 没传开关当成关（on 只认 === true）', SRC.indexOf('const on = opts.multiAdvertiser === true;') >= 0);
 
 console.log('[9e] 像素不在这个户：建系列之前就拦，别留空系列');
 

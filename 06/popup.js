@@ -231,13 +231,24 @@ let importPlan = null;
      发才通，于是「建到多个户」被页签绑死。OAuth 令牌不绑 cookie，后台那条 fetch
      本来就不带 cookie —— 页面于是成了纯粹的多余环节。 */
   let opsHostOk = 0;          // 0 未知 / 1 可用 / -1 不可用
+  /* 后台建离屏文档成功时回的是 { ok: true, url: 'io/off.html', reused: bool }，
+     没有 result 这一层。而离屏文档里那份 content.js 会抢答同一条消息，
+     回的是 { ok: true, result: { error: '未知指令：ensureOps' } } —— 外层 ok 也是 true。
+     所以只看 r.ok 会把抢答当成功：功能照样能跑（真正的宿主确实建起来了），
+     但「到底建没建」这个判断永远失真，坏的那天也看不出来。
+     判据换成 url：那是只有后台那条路才会有的字段。 */
+  function opsHostReply(r) {
+    if (!r || !r.ok) return false;
+    if (r.result) return false;      // 抢答：外层包了 result，里面是「未知指令」
+    return !!r.url;
+  }
   async function ensureOpsHost() {
     if (!(await oauthReady())) return false;
     if (opsHostOk === 1) return true;
     if (opsHostOk === -1) return false;
     try {
       const r = await FBKit.sendBg({ __m: 'm06', type: 'ensureOps' });
-      opsHostOk = (r && r.ok) ? 1 : -1;
+      opsHostOk = opsHostReply(r) ? 1 : -1;
       return opsHostOk === 1;
     } catch (e) {
       opsHostOk = -1;

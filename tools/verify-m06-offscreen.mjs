@@ -96,11 +96,12 @@ const SRC_OFF = sliceFn(BG, 'async function ensureOpsOffscreen() {');
 /* ---------------- 2. popup 侧：ensureOpsHost ---------------- */
 console.log('[2] popup 侧决定走哪条路');
 const SRC_HOST = 'let opsHostOk = 0;\n'
+  + sliceFn(POPUP, 'function opsHostReply(r) {') + '\n'
   + sliceFn(POPUP, 'async function ensureOpsHost() {');
 
 function hostSandbox(opts) {
   const calls = { oauth: 0, msg: [] };
-  const body = SRC_HOST + '\nreturn { ensureOpsHost, peek: function () { return opsHostOk; } };';
+  const body = SRC_HOST + '\nreturn { ensureOpsHost, opsHostReply, peek: function () { return opsHostOk; } };';
   const f = new Function('oauthReady', 'chrome', 'FBKit', body);
   const chromeStub = {
     runtime: {
@@ -133,7 +134,7 @@ function hostSandbox(opts) {
 }
 
 {
-  const s = hostSandbox({ oauth: true, reply: { ok: true } });
+  const s = hostSandbox({ oauth: true, reply: { ok: true, url: 'io/off.html', reused: false } });
   const r = await s.mod.ensureOpsHost();
   check('有令牌 + 离屏建得起来 → 走离屏', r === true, String(r));
   check('问的是 bg 的 ensureOps', s.calls.msg.length === 1 && s.calls.msg[0].type === 'ensureOps',
@@ -141,6 +142,28 @@ function hostSandbox(opts) {
   await s.mod.ensureOpsHost();
   check('第二次不再问（缓存住了）', s.calls.msg.length === 1, String(s.calls.msg.length));
   check('缓存值是「可用」', s.mod.peek() === 1, String(s.mod.peek()));
+}
+
+{
+  /* 离屏文档里那份 content.js 会抢答同一条消息（chrome.runtime.sendMessage 是广播），
+     它回的是 { ok: true, result: { error: '未知指令：ensureOps' } } —— 外层 ok 为真。
+     旧判据 `(r && r.ok)` 会把这种抢答当成功，于是 opsHostOk 永远是 1，
+     「后台到底建没建离屏文档」这件事两边永远对不上。这里守的就是这条。 */
+  const s = hostSandbox({ oauth: true, reply: { ok: true, result: { error: '未知指令：ensureOps' } } });
+  const r = await s.mod.ensureOpsHost();
+  check('离屏那份 content.js 抢答（外层 ok 真、里面是「未知指令」）→ 不认', r === false, String(r));
+  check('抢答也缓存成「不可用」，不反复问', s.mod.peek() === -1, String(s.mod.peek()));
+  check('opsHostReply 只认带 url 的那种回包',
+    s.mod.opsHostReply({ ok: true, url: 'io/off.html' }) === true
+    && s.mod.opsHostReply({ ok: true, result: { error: '未知指令：ensureOps' } }) === false
+    && s.mod.opsHostReply({ ok: true }) === false,
+    'url=/result=/空');
+}
+
+{
+  const s = hostSandbox({ oauth: true, reply: { ok: true } });
+  const r = await s.mod.ensureOpsHost();
+  check('ok 为真但没有 url（后台回得不明不白）→ 也不认', r === false, String(r));
 }
 
 {
@@ -364,6 +387,39 @@ check('content.js 的请求确实要经 FBKit.sendBg（漏加载就 NO_KIT）',
   /self\.FBKit\.sendBg/.test(CONTENT) && /NO_KIT/.test(CONTENT), '');
 check('content.js 认 m06o 前缀',
   /msg\.__m !== 'm06' && msg\.__m !== 'm06o'/.test(CONTENT), '');
+/* 反过来的那一半：popup 发给后台的 m06 也是广播，离屏那份 content.js 收得到。
+   它要是拿 default 分支回一句「未知指令」，外层就被包成 ok:true，
+   调用方以为成功、真正的接收方还没应答。所以它必须对这些指令让路。 */
+check('content.js 对「只归后台」的指令不抢答（ensureOps 就是被这么盖掉的）',
+  /BG_ONLY/.test(CONTENT) && /BG_ONLY\.test\(String\(msg\.type/.test(CONTENT), '');
+check('让路清单里有 ensureOps / oauthToken / graph',
+  ['ensureOps', 'oauthToken', 'graph', 'recoverVideo'].every(function (t) { return CONTENT.indexOf(t) >= 0; })
+  && /const BG_ONLY = \/\^\(ensureOps\|oauthToken\|graph/.test(CONTENT), '');
+check('让路只对 m06 生效，m06o（发给离屏自己的）照常应答',
+  /msg\.__m === 'm06' && BG_ONLY\.test/.test(CONTENT), '');
+/* 这条是护栏：BG_ONLY 是「这份交换机不管、让后台管」的清单，
+   万一有人把本地已有的 case 名写进去，那条链就被自己在门口拦死了。
+   popup 发 beginRebuild 时要先落到这里改名字转后台，拦了它整条重建哑掉，
+   而且不会报错——只是永远等不到应答。所以直接拿源码里的 case 名去撞。 */
+{
+  const CASES = (CONTENT.match(/case\s+'([A-Za-z0-9_]+)'/g) || [])
+    .map(function (s) { return s.replace(/^case\s+'|'$/g, ''); });
+  /* 不能用 /\(([^)]+)\)\/$/ 去抠：清单里有嵌套分组 (Begin|Read|…)，
+     第一个 ')' 就停，结果抠出 0 个名字——测试自己空转却报绿。
+     改成按首尾标记切片，再按 '|' 拆、去掉内层括号。 */
+  const BEG = "const BG_ONLY = /^(";
+  const END = ')$/;';
+  const i = CONTENT.indexOf(BEG);
+  const j = i < 0 ? -1 : CONTENT.indexOf(END, i + BEG.length);
+  const RAW = (i >= 0 && j > i) ? CONTENT.slice(i + BEG.length, j) : '';
+  const NAMES = RAW.replace(/[()]/g, '').split('|').filter(Boolean);
+  const hits = NAMES.filter(function (n) { return CASES.indexOf(n) >= 0; });
+  check('让路清单里没有一个本地已有的 case（撞上就等于把那条链剁了）',
+    CASES.length > 20 && NAMES.length > 0 && hits.length === 0,
+    '本地 case ' + CASES.length + ' 个 / 让路 ' + NAMES.length + ' 个 / 撞车：' + (hits.join(',') || '无'));
+}
+check('删掉抢答就会被放行的那几个：ensureOps 确实不在本地 case 里',
+  !/case\s+'ensureOps'/.test(CONTENT), '');
 check('bg 把 ensureOps 分给了离屏构造函数',
   /msg\.type === 'ensureOps'\) return ensureOpsOffscreen\(\)/.test(BG), '');
 check('批量建户在有令牌时跳过页签确认',

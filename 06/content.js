@@ -1989,38 +1989,40 @@
           + '视频读取与封面是两条通路；当前授权读不到视频时会先尝试后台同源恢复，实际创建和审核结果另行回读。');
       }
       if (l.title) data.title = l.title;
-      /* 视频创意里「显示链接」只有一个位置：video_data.link_description。
-         实测（2026-11-27，act_900000000000006 逐个试）video_data 不认
-         caption / link_caption / caption_url / display_link 这几个名字，
-         只有 link_description 收，且回读原样保留；call_to_action.value.display_url
-         直接被拒（Invalid keys "display_url"）。所以这两列必须挤一个字段：
-           · Display Link      是「显示链接」本身（netflix.com / play.google.com/store）
-           · Link Description  在部分导出器里是**说明文字**（多语言表里等于 Body），
-                               不是链接
-         以前这里只认 Link Description，于是两种表各错一边：
-           只有 Display Link 的表（w3）→ 显示链接整条丢掉，Meta 后台显示链接是空的；
-           Link Description 是长正文的表（ml）→ 把一整段正文当显示链接发出去。
-         现在 Display Link 优先，它空时才回落 Link Description，且要长得像链接才收
-         （带点、没有空格、不太长），正文不会被当成链接。 */
+      /* 视频创意里「显示链接」和「描述」是**两个字段，不能挤在一起**。
+         2026-12-02 更正（用户当场看到的症状：广告描述栏里出现一串网址）：
+           · 显示链接 → call_to_action.value.link_caption
+             依据是原生界面的选择器（AdsUEditorAdgroupDisplayURLFieldSelector）：
+             var a = AdsAdgroupRecordAccessors.creative.call_to_action.value.link_caption.get(e);
+             2026-11-29 真机验过：写这个字段，Ads Manager 编辑页的「显示链接」框才有字。
+           · 描述 → video_data.link_description
+             Meta 官方原文（Ad Creative Video Data）："Link description of the video.
+             Overwrites the description in the video post on Facebook.
+             You need to specify a call to action to use this field."
+             —— 它是**视频帖子正文下方那行描述**，不是显示链接。
+         之前这里把「显示链接」写进了 link_description（`data.link_description = shown`），
+         理由是 2026-11-27 观察到手建的广告 60/60 都把这个字段填成了网址。
+         那次观察只说明 Meta 自家 UI 的写入习惯，不代表字段语义；按语义它就是描述。
+         于是每一条视频广告的描述栏都被塞了一个网址。
+         现在两列各归各的：
+           · Display Link      → link_caption
+           · Link Description  → link_description，且必须真的像描述才发
+             （跟显示链接同值的不发、看起来是网址的不发、太长的也不发——
+              它是描述不是正文，几百字的长文发上去只会被 Meta 截断或拒） */
       const dl = String(l.displayLink || '').trim();
       const desc = String(l.description || '').trim();
-      const looksLikeLink = desc && desc.length <= 120 && desc.indexOf(' ') < 0 && desc.indexOf('.') > 0;
-      const shown = dl || (looksLikeLink ? desc : '');
-      if (shown) data.link_description = shown;
-      /* 2026-11-29：Ads Manager 原生界面「显示链接」读的不是 link_description。
-         从网页端抽出的选择器（AdsUEditorAdgroupDisplayURLFieldSelector）实测是：
-           var a = AdsAdgroupRecordAccessors.creative.call_to_action.value.link_caption.get(e);
-           if (a != null) return a;   // 拿不到才走 placement 分支，否则返回空串
-         所以只写 video_data.link_description 时，创意能回读到值，
-         但人在 Ads Manager 打开编辑页看到的是空输入框（用户 2026-11-29 截图，计数 0/250）。
-         同日真机验过：video_data 里同时写 link_description 与
-         call_to_action.value.link_caption，POST 200、回读两者都保留。
-         link_caption 只在拿到显示链接时写，空值不写——写空串会顶掉 Meta 的默认。 */
-      if (shown) {
+      if (dl) {
         data.call_to_action = Object.assign({}, cta, {
-          value: Object.assign({}, cta.value, { link_caption: shown }),
+          value: Object.assign({}, cta.value, { link_caption: dl }),
         });
       }
+      /* 网址长相：没有空格，且带点或带斜杠。跟显示链接一模一样的一律不发。 */
+      const looksLikeLink = !!desc && (
+        (desc.indexOf(' ') < 0 && (desc.indexOf('.') > 0 || desc.indexOf('/') > 0))
+        || desc === dl
+      );
+      const DESC_MAX = 200;
+      if (desc && !looksLikeLink && desc.length <= DESC_MAX) data.link_description = desc;
     } else {
       if (!imageHash) {
         throw new Error('这条广告既没有视频 ID 也没有图片 hash（Image Hash 列），建不出素材；在表里补 Image Hash，或把图片先传到素材库再用哈希');
@@ -4702,20 +4704,38 @@ const r = await api(path, { method: 'POST', body, runId: opts.runId, timeout: 18
         }
         const base = creativeAttempts(part.body, part.ad, pageId, part.langs, igId);
         let tries = base.map(function (t) { return { label: t.label, body: t.body }; });
-        if (typeof multi === 'boolean') {
-          /* 多广告主开关在创意上（contextual_multi_ads.enroll_status），不在广告上；
-             2024-08-19 之后不显式传就会被默认纳入，这里两种状态都写清楚 */
-          const flag = j({ enroll_status: multi ? 'OPT_IN' : 'OPT_OUT' });
+        /* 多广告主开关在创意上（contextual_multi_ads.enroll_status），不在广告上。
+           **2026-12-02：恒写，不再只在传了 boolean 时才写。**
+           原来这里是 `if (typeof multi === 'boolean')`，传 undefined 就整个字段不发；
+           而 Meta 2024-08-19 起不显式传就默认纳入多广告主（旧注释自己写着这句）。
+           于是「面板开关没勾」在某些调用路径下等于「没说话」，Meta 按默认开着办——
+           用户勾不勾都一样，开关形同虚设。现在没勾就是 OPT_OUT，说清楚。
+           注意：OPT_OUT 不等于「保证不和其他广告同场」，那是 Meta 的投放决定；
+           这个字段只声明「我不参与多广告主」，声明了比不声明可预期。 */
+        {
+          const on = multi === true;
+          const flag = j({ enroll_status: on ? 'OPT_IN' : 'OPT_OUT' });
           tries = tries.map(function (t) {
             const body = {};
             Object.keys(t.body).forEach(function (k) { body[k] = t.body[k]; });
             body.contextual_multi_ads = flag;
-            return { label: t.label + '（多广告主 ' + (multi ? 'OPT_IN' : 'OPT_OUT') + '）', body: body };
+            return {
+              /* 只在「开」的时候往档位名后面挂一句状态：开着是本轮新加的显式声明，
+                 值得留痕；关着是常态，每条笔记都挂一句「（多广告主 OPT_OUT）」
+                 只会把「按「原样」建成功」这种话读成一团乱。 */
+              label: t.label + (on ? '（多广告主 OPT_IN）' : ''),
+              body: body
+            };
           });
-          /* 旧版本/个别账户会把 contextual_multi_ads 判成非法字段，最后一档去掉它再试 */
-          const plain = {};
-          Object.keys(base[0].body).forEach(function (k) { plain[k] = base[0].body[k]; });
-          tries.push({ label: '不带多广告主开关', body: plain });
+          /* 旧版本/个别账户会把 contextual_multi_ads 判成非法字段，最后一档去掉它再试。
+             但**只有开着的时候才推这一档**：去掉字段 = Meta 默认纳入，
+             对「我要关」的意图正好是反的，推它等于把用户的关悄悄变成开。
+             关着时账户要是真不认这个字段，直接报错让人看见，别默默反着来。 */
+          if (on) {
+            const plain = {};
+            Object.keys(base[0].body).forEach(function (k) { plain[k] = base[0].body[k]; });
+            tries.push({ label: '不带多广告主开关', body: plain });
+          }
         }
         let coverMissing = false;
         let lastCoverErr = null;
@@ -4754,10 +4774,11 @@ const r = await api(path, { method: 'POST', body, runId: opts.runId, timeout: 18
                   feed: j2(t.body.asset_feed_spec),
                   multi: (t.body.contextual_multi_ads !== undefined)
                     ? j2(t.body.contextual_multi_ads)
-                    /* 降级档（账户不收这个字段时会把 contextual_multi_ads 去掉）里
-                       请求体没有它，但**意图还在**：用户要的是 OPT_IN/OPT_OUT。
+                    /* 现在每一档都带着这个字段，理论上走不到这里。
+                       留着兜底：账户不收这个字段、降级档把它去掉了（只有开着的
+                       时候才推那一档），意图仍然是用户勾的那个值——
                        拿不到字段不等于可以随便认领一条 OPT_OUT 回来。 */
-                    : (typeof multi === 'boolean' ? { enroll_status: multi ? 'OPT_IN' : 'OPT_OUT' } : undefined),
+                    : { enroll_status: multi === true ? 'OPT_IN' : 'OPT_OUT' },
                   /* 帖子广告没有 spec，只有 object_story_id；目录广告的身份在 product_set_id */
                   storyId: t.body.object_story_id === undefined ? undefined : String(t.body.object_story_id),
                   productSetId: t.body.product_set_id === undefined ? undefined : String(t.body.product_set_id),
@@ -5556,10 +5577,14 @@ const r = await api(path, { method: 'POST', body, runId: opts.runId, timeout: 18
              2026-11-27 实测（act_900000000000017）：内联 body 顶层带
              {"enroll_status":"OPT_IN"} → 200 建成，回读 contextual_multi_ads 原样保留。
              这里复制一份再改，别动 part.body（后面多语言别处还要用）。 */
-          if (inlineCreative && typeof opts.multiAdvertiser === 'boolean') {
+          /* 多语言内联创意不走 createCreative，这段单独补开关。
+             **2026-12-02：恒写**，理由同 createCreative 里那段——不传 = Meta 默认纳入，
+             面板没勾就等于没说话，等于关不掉。 */
+          if (inlineCreative) {
+            const on = opts.multiAdvertiser === true;
             const withFlag = {};
             Object.keys(inlineCreative).forEach(function (k) { withFlag[k] = inlineCreative[k]; });
-            withFlag.contextual_multi_ads = j({ enroll_status: opts.multiAdvertiser ? 'OPT_IN' : 'OPT_OUT' });
+            withFlag.contextual_multi_ads = j({ enroll_status: on ? 'OPT_IN' : 'OPT_OUT' });
             inlineCreative = withFlag;
           }
           try {
@@ -6311,12 +6336,35 @@ const r = await api(path, { method: 'POST', body, runId: opts.runId, timeout: 18
     return out;
   }
 
+  /* 只发给后台、不该由这份代码应答的指令。
+     这份 content.js 被加载两次：一次在各 Facebook 页面里（content script），
+     一次在 io/off.html 里（扩展页面）。chrome.runtime.sendMessage 是广播，
+     所以 popup 发给后台的每一条，离屏文档里这一份也收得到——它会落进下面
+     的 default 分支，回一句「未知指令：ensureOps」，外面再包成
+     { ok: true, result: { error: … } }。
+
+     要命的是外层 ok 恒为 true：调用方看到 ok 就以为成功了，真正的接收方
+     （后台的 FB.reg('m06')）根本没被问到，或者它的应答被抢先的这一句盖掉。
+     ensureOps 就是这么坏的——popup 永远以为离屏执行体已就绪，哪怕后台一次
+     都没建成过。
+
+     所以这里显式让路：认得出的后台指令一律 return undefined，不 sendResponse，
+     让后台去回。加新指令时如果它只在 bg/ 里处理，就补进这张表。
+
+     铁律：表里只准放这份交换机**没有**的指令。放错一个就把整条链剁掉 ——
+     popup 发 beginRebuild / stopRebuild / clearStop / jobState / rebuildOwner 时
+     要先落到这里，由这里改个名字再转给后台（rebuildBegin / rebuildRead / …），
+     拦在门口就没人转了。verify-m06-offscreen.mjs 有一条测试专门拿源码里
+     所有 case 名去撞这张表，撞上就红。 */
+  const BG_ONLY = /^(ensureOps|oauthToken|graph|imageBytes|recoverVideo|deleteJob|stopJob|rebuild(Begin|Read|Claim|Save|Stop|Clear|Forget|NodeClaim|NodeSave|NodeRelease))$/;
+
   chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     /* 'm06o' 是发给离屏文档的专用前缀。同一份代码两边都在跑（页面里一份、
        io/off.html 里一份），必须靠前缀分开：popup 用 chrome.runtime.sendMessage
        发给离屏文档时，后台的 FB.reg('m06') 也会收到同一条消息——前缀不同，
        它就不会抢着回一句「后台不认识这个指令」，把真正的应答盖掉。 */
     if (!msg || (msg.__m !== 'm06' && msg.__m !== 'm06o')) return undefined;
+    if (msg.__m === 'm06' && BG_ONLY.test(String(msg.type || ''))) return undefined;
     const run = async function () {
       switch (msg.type) {
         case 'ping': return ping();

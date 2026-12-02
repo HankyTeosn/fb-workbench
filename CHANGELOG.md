@@ -2,6 +2,40 @@
 
 ## 最新修复
 
+- 2.7.54 · 显示链接归位、多广告主开关真的能关（2026-12-02）：
+
+  **一、视频广告的显示链接被写进了描述栏**
+
+  `singleCreative` 里原来这一行：
+
+  ```js
+  const shown = dl || (looksLikeLink ? desc : '');
+  if (shown) data.link_description = shown;
+  ```
+
+  `dl` 是表里的「显示链接」列。也就是说显示链接会同时写两个地方：`call_to_action.value.link_caption`（对）和 `video_data.link_description`（错）。Meta 官方对 `link_description` 的定义是 **"Link description of the video. Overwrites the description in the video post on Facebook."** —— 它是描述，不是显示链接。结果是广告描述栏里出现一个网址。
+
+  这个错误来自 2026-11-27 的一次观察：当时手建 120 条视频广告，60/60 的 `video_data.link_description` 都是 `https://play.google.com/store`，于是判定「Meta 就是把显示链接存在这个字段里」。那次看到的是 Meta 自家 UI 的写入习惯，不代表字段语义。2.7.40 补上正确的 `link_caption` 通路之后，`link_description` 那条就成了纯副作用。
+
+  现在只发真正的描述，并且过三道筛：看起来是网址的（无空格且有 `.` 或 `/`）、跟显示链接一字不差的、超过 200 字的，都不发。显示链接只走 `link_caption`。
+
+  图片分支不用动：`link_data.caption` 按 Meta 定义就是显示网址。多语言分支也不用动：`link_urls[].display_url` 就是显示链接。
+
+  **二、多广告主开关勾不勾一个样**
+
+  原来 `if (typeof multi === 'boolean')` 才写 `contextual_multi_ads`，而面板传的永远是 boolean，看着没问题。问题在两处：
+
+  - 多语言内联创意的守卫是同一个写法，`opts.multiAdvertiser` 一旦没传（比如别的入口调它），整个字段不发 —— 而 Meta 2024-08-19 起**不传就默认纳入**，代码注释自己写着这句话。
+  - 降级链里有一档「不带多广告主开关」，去掉字段等于恢复 Meta 默认，对「我要关」的意图正好反了。
+
+  现在恒写：没勾就是 `{"enroll_status":"OPT_OUT"}`，勾了是 `OPT_IN`。降级链里那档「不带开关」只在勾着时才推 —— 关着的时候账户真不认这个字段，就该直接报错让人看见，不能静默降级成「默认开着」。
+
+  开关文案补了一句「不勾就是明确关掉」。要说全的是：`OPT_OUT` 是「声明不参与」，Meta 仍可能把几条结构一样的广告展示在同一位置；这里能保证的是不再主动要求参与。
+
+  **三、测试**
+
+  `verify-m06-creative.mjs` 的 `[12]`/`[13]` 整段重写（11 条行为 + 6 条源码守护），`verify-m06-creative-attempts.mjs` 的 `[5]`/`[9]`/`[14]` 重写，`verify-m06-runtime.mjs` 的 `[9d]` 三条改写。回归：`all.mjs` 195 个脚本全过、`e2e.mjs` 53/53、`check.mjs` ✓、`lint-tests.mjs` ✓、`verify-coverage.mjs` 286 项。
+
 - 2.7.53 · 导入速度：跨户兜底搬出主路径（2026-12-02）：
 
   **一、量出来的结论：慢的不是解析**

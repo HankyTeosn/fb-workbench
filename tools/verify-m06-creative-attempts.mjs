@@ -308,7 +308,12 @@ console.log('[5] 多广告主开关加在创意上');
     attempts: () => [{ label: '原样', body: { name: 'X' } }],
   });
   await b3.fn('cr', PART(), 'p1', '', undefined);
-  check('[5] 不是布尔就不加这个字段', b3.calls.createNode[0].body.contextual_multi_ads, undefined);
+  /* 2026-12-02 改口径：没传也当成「关」。
+     原来这里是「不是布尔就不加这个字段」，而 Meta 2024-08-19 起不显式传就默认纳入——
+     等于面板开关没勾的时候按开着办，开关形同虚设。 */
+  const undef = JSON.parse(b3.calls.createNode[0].body.contextual_multi_ads || 'null');
+  check('[5] 没传开关也写成 OPT_OUT（不说话等于默认开，不能留空）',
+    undef && undef.enroll_status, 'OPT_OUT');
 }
 
 /* ---------- [6] 降级档成功时也要说清多广告主状态 ---------- */
@@ -367,24 +372,43 @@ console.log('[8] 认领请求带的内容证据');
   check('[8] multi 用用户意图（OPT_IN）', want.multi && want.multi.enroll_status, 'OPT_IN');
 }
 
-/* ---------- [9] 降级档里没有 contextual_multi_ads，但意图还在 ---------- */
-console.log('[9] 降级档的 multi 用意图而不是请求体');
+/* ---------- [9] 关掉的时候不许偷偷退回「不带这个字段」 ---------- */
+console.log('[9] 关多广告主时不推「不带开关」那一档');
 {
+  /* 2026-12-02 改口径：不带这个字段 = Meta 默认纳入（开着），
+     所以「我要关」时推这一档等于把用户的关悄悄变成开。
+     现在关着时只有一档，账户真不收这个字段就直接报错让人看见。 */
   let n = 0;
   const b = boot({
     attempts: () => [{ label: '原样', body: { name: 'X' } }],
     createNode: () => {
       n++;
-      const e = new Error(n === 1 ? '不收字段' : '超时');
-      e.code = n === 1 ? 'API_ERROR' : 'RESULT_UNKNOWN';
+      const e = new Error('不收字段');
+      e.code = 'API_ERROR';
       throw e;
     },
-    findRecent: () => 'cr9',
   });
-  await b.fn('cr', PART(), 'p1', '', false);
-  const want = b.calls.findRecent[0].ev.want;
-  check('[9] 第二次请求体里没有开关', b.calls.createNode[1].body.contextual_multi_ads, undefined);
-  check('[9] 但 want.multi 仍是 OPT_OUT（不能随便认领一条 OPT_OUT 回来）', want.multi && want.multi.enroll_status, 'OPT_OUT');
+  let err = null;
+  try { await b.fn('cr', PART(), 'p1', '', false); } catch (e) { err = e; }
+  check('[9] 关着时只试一档', b.calls.createNode.length, 1);
+  check('[9] 这一档带的是 OPT_OUT', JSON.parse(b.calls.createNode[0].body.contextual_multi_ads || 'null').enroll_status, 'OPT_OUT');
+  check('[9] 不许冒出第二档「不带开关」', b.calls.createNode[1], undefined);
+  check('[9] 收不了就如实抛错，不静默降级', err && err.code, 'API_ERROR');
+  has('[9] 错误里说清试了几种写法', err && err.message, '试了 1 种写法');
+
+  /* 开着的时候那一档还在（旧版账户不收这个字段的兜底） */
+  let m = 0;
+  const b2 = boot({
+    attempts: () => [{ label: '原样', body: { name: 'X' } }],
+    createNode: () => {
+      m++;
+      if (m === 1) { const e = new Error('不收字段'); e.code = 'API_ERROR'; throw e; }
+      return 'cr9';
+    },
+  });
+  await b2.fn('cr', PART(), 'p1', '', true);
+  check('[9] 开着时还是两档', b2.calls.createNode.length, 2);
+  check('[9] 第二档确实去掉了字段', b2.calls.createNode[1].body.contextual_multi_ads, undefined);
 }
 
 /* ---------- [10] 歧义：多条同名同内容 ---------- */
@@ -554,8 +578,12 @@ const guards = [
   /* 2026-11-28 用户定：多语言不许退成单语言。这条守门人保证那一档不会被加回来。 */
   ['降级链里没有「退回单语言」这一档', BODY.indexOf("'退回单语言'") < 0],
   ['降级链不再收 allowLangFallback 参数', BODY.indexOf('allowLangFallback') < 0 || /allowLangFallback 参数在 2026-11-28 去掉了/.test(BODY)],
-  ['旧版账户把字段判非法时最后一档去掉它', /tries\.push\(\{ label: '不带多广告主开关', body: plain \}\);/.test(BODY)],
-  ['降级档的 multi 用意图而不是请求体', /: \(typeof multi === 'boolean' \? \{ enroll_status: multi \? 'OPT_IN' : 'OPT_OUT' \} : undefined\)/.test(BODY)],
+  ['旧版账户把字段判非法时最后一档去掉它（仅开着的时候）',
+    /if \(on\) \{[\s\S]{0,300}?tries\.push\(\{ label: '不带多广告主开关', body: plain \}\);/.test(BODY)],
+  ['关着时不推「不带开关」那一档（去掉字段 = Meta 默认开着，正好反了）',
+    /if \(on\) \{[\s\S]{0,300}?不带多广告主开关/.test(BODY)
+    && /const on = multi === true;/.test(BODY)],
+  ['降级档的 multi 用意图而不是请求体', /: \{ enroll_status: multi === true \? 'OPT_IN' : 'OPT_OUT' \}/.test(BODY)],
   ['认领命令带 since 与 want', /const ev = \{ since: runStartMs, want: wantSpec \};/.test(BODY)],
   ['歧义要指到 Ads Manager', BODY.indexOf('Ads Manager') >= 0],
   ['账户封锁立刻停整批', /if \(isAccountBlocked\(e\)\) \{/.test(BODY)],
