@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
 const SRC = fs.readFileSync(path.join(ROOT, '07', 'popup.js'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, '07', 'popup.html'), 'utf8');
 
 const fails = [];
 process.on('exit', () => {
@@ -363,6 +364,40 @@ console.log('[6] 守护');
   eq('[6] 函数的形参个数没变（fillTzPresets）', b.mod.fillTzPresets.length, 0);
   eq('[6] 函数的形参个数没变（fillTzAll）', b.mod.fillTzAll.length, 0);
   ok('[6] fillTzAll 用的是 buildTimeZoneGroups（组里有 offset 字段）', typeof b.mod.buildTimeZoneGroups === 'function');
+}
+
+/* ---------------- [7] 位置 ---------------- */
+
+/* 这三项原来在页面最底部（第 03 块）。实际操作用户要一路往下滚去填户和卡，
+   很容易漏掉——而漏掉的代价是整批户的绑卡全废（发卡地校验会拦，或者卡挂到错地区）。
+   现在它在第一块。这条测试守的就是「别再被挪回下面」。 */
+console.log('[7] 营业地点 / 货币 / 时区排在第一块');
+{
+  const cards = [...HTML.matchAll(/<span class="card-no">([^<]+)<\/span>\s*<h3 class="grow">([^<]+)<\/h3>/g)]
+    .map((m) => ({ no: m[1].trim(), title: m[2].trim() }));
+  eq('[7] 一共四块（含配对）', cards.length, 4);
+  eq('[7] 第一块是营业地点', cards[0] && cards[0].title, '营业地点 / 货币 / 时区');
+  eq('[7] 第一块的编号是 01', cards[0] && cards[0].no, '01');
+  eq('[7] 第二块是要绑的户', cards[1] && cards[1].title, '要绑的户');
+  eq('[7] 第三块是卡信息', cards[2] && cards[2].title, '卡信息');
+  eq('[7] 第四块是配对', cards[3] && cards[3].title, '户 ↔ 卡 配对');
+
+  /* 光看顺序还不够：三个控件得真的在第一块里面。
+     用出现位置比一下——营业地点那块的开头必须在「要绑的户」那块之前。 */
+  const atRegion = HTML.indexOf('id="cardRegion"');
+  const atAccs = HTML.indexOf('id="accs"');
+  eq('[7] cardRegion 在「要绑的户」之前', atRegion > 0 && atRegion < atAccs, true);
+  eq('[7] cardCurrency 也在前面', HTML.indexOf('id="cardCurrency"') < atAccs, true);
+  eq('[7] cardTz 也在前面', HTML.indexOf('id="cardTz"') < atAccs, true);
+  /* 而且三者要挨在一起——中间不能被别的块切开。 */
+  const atBd = HTML.lastIndexOf('<div class="card-bd">', atRegion);
+  const atEnd = HTML.indexOf('</div>\n  </div>', atRegion);
+  ok('[7] 三个下拉在同一个 card-bd 里',
+    atBd > 0 && atEnd > atRegion
+    && HTML.indexOf('id="cardCurrency"', atBd) < atEnd
+    && HTML.indexOf('id="cardTz"', atBd) < atEnd);
+  eq('[7] 只有一处 cardRegion（挪位置没留备份）', (HTML.match(/id="cardRegion"/g) || []).length, 1);
+  eq('[7] 只有一处 cardTz', (HTML.match(/id="cardTz"/g) || []).length, 1);
 }
 
 console.log(fails.length ? '\n共 ' + fails.length + ' 条失败' : '\n全部通过');

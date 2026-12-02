@@ -26,9 +26,53 @@
 
 <main class="body">
 
+  <!-- 营业地点 / 货币 / 时区放在最上面。原来在页面最底部（第 03 块），
+       实际操作时人要一路往下滚去填户和卡，很容易漏掉这三项——
+       而这三项一旦填错，整批户的绑卡结果全废（发卡地校验会拦，或者卡挂到错地区）。
+       放在开头，等于「先确认在哪个国家开卡，再谈绑谁」。 -->
   <div class="card">
     <div class="card-hd">
       <span class="card-no">01</span>
+      <h3 class="grow">营业地点 / 货币 / 时区</h3>
+    </div>
+    <div class="card-bd">
+      <label class="field-label">第 1 步弹窗里填的</label>
+      <div class="grid-3 mt-6">
+        <select class="select" id="cardRegion" title="国家/地区">
+          <option value="中国香港" selected>中国香港</option>
+          <option value="中国台湾">中国台湾</option>
+          <option value="美国">美国</option>
+          <option value="英国">英国</option>
+          <option value="巴西">巴西</option>
+          <option value="新加坡">新加坡</option>
+          <option value="越南">越南</option>
+          <option value="泰国">泰国</option>
+        </select>
+        <select class="select" id="cardCurrency" title="货币">
+          <option value="美元" selected>美元 USD</option>
+          <option value="港币">港币 HKD</option>
+          <option value="新台币">新台币 TWD</option>
+          <option value="人民币">人民币 CNY</option>
+          <option value="巴西雷亚尔">巴西雷亚尔 BRL</option>
+          <option value="新加坡元">新加坡元 SGD</option>
+          <option value="越南盾">越南盾 VND</option>
+          <option value="泰铢">泰铢 THB</option>
+        </select>
+        <select class="select" id="cardTz" title="时区">
+          <option value="Asia/Kolkata" data-offset="+05:30" selected>新德里 +5.5</option>
+          <option value="America/Sao_Paulo" data-offset="-03:00">圣保罗 -3</option>
+          <option value="Asia/Singapore" data-offset="+08:00">新加坡 +8</option>
+          <option value="Asia/Karachi" data-offset="+05:00">卡拉奇 +5</option>
+        </select>
+      </div>
+      <label class="chk mt-8"><input type="checkbox" id="tzAll"> 不用预设，展示全部时区自己选</label>
+      <p class="hint mt-6">地区与货币保存后可能无法更改。地区、货币、时区三项都核对通过才继续；任一项没对上就停止当前账户。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-no">02</span>
       <h3 class="grow">要绑的户</h3>
     </div>
     <div class="card-bd">
@@ -64,7 +108,7 @@
 
   <div class="card">
     <div class="card-hd">
-      <span class="card-no">02</span>
+      <span class="card-no">03</span>
       <h3 class="grow">卡信息</h3>
     </div>
     <div class="card-bd">
@@ -109,46 +153,6 @@
         <button class="btn btn-sm btn-ghost grow" id="clearDoneBtn" title="忘掉这一批里已经绑成功的户，让它们重新参与">清除已完成记录</button>
         <button class="btn btn-sm btn-ghost grow" id="clearDraftBtn" title="清空户和卡两个输入框，并丢掉存下来的草稿">清空草稿</button>
       </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-hd">
-      <span class="card-no">03</span>
-      <h3 class="grow">营业地点 / 货币 / 时区</h3>
-    </div>
-    <div class="card-bd">
-      <label class="field-label">第 1 步弹窗里填的</label>
-      <div class="grid-3 mt-6">
-        <select class="select" id="cardRegion" title="国家/地区">
-          <option value="中国香港" selected>中国香港</option>
-          <option value="中国台湾">中国台湾</option>
-          <option value="美国">美国</option>
-          <option value="英国">英国</option>
-          <option value="巴西">巴西</option>
-          <option value="新加坡">新加坡</option>
-          <option value="越南">越南</option>
-          <option value="泰国">泰国</option>
-        </select>
-        <select class="select" id="cardCurrency" title="货币">
-          <option value="美元" selected>美元 USD</option>
-          <option value="港币">港币 HKD</option>
-          <option value="新台币">新台币 TWD</option>
-          <option value="人民币">人民币 CNY</option>
-          <option value="巴西雷亚尔">巴西雷亚尔 BRL</option>
-          <option value="新加坡元">新加坡元 SGD</option>
-          <option value="越南盾">越南盾 VND</option>
-          <option value="泰铢">泰铢 THB</option>
-        </select>
-        <select class="select" id="cardTz" title="时区">
-          <option value="Asia/Kolkata" data-offset="+05:30" selected>新德里 +5.5</option>
-          <option value="America/Sao_Paulo" data-offset="-03:00">圣保罗 -3</option>
-          <option value="Asia/Singapore" data-offset="+08:00">新加坡 +8</option>
-          <option value="Asia/Karachi" data-offset="+05:00">卡拉奇 +5</option>
-        </select>
-      </div>
-      <label class="chk mt-8"><input type="checkbox" id="tzAll"> 不用预设，展示全部时区自己选</label>
-      <p class="hint mt-6">地区与货币保存后可能无法更改。地区、货币、时区三项都核对通过才继续；任一项没对上就停止当前账户。</p>
     </div>
   </div>
 
